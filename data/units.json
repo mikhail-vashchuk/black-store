@@ -25,7 +25,8 @@
    "cycles": null,
    "condition": null,
    "gift": null,
-   "warranty": null
+   "warranty": null,
+   "src_price": 1160
   },
   {
    "post": 264,
@@ -41,7 +42,8 @@
    "cycles": null,
    "condition": null,
    "gift": null,
-   "warranty": null
+   "warranty": null,
+   "src_price": 950
   },
   {
    "post": 265,
@@ -57,7 +59,8 @@
    "cycles": null,
    "condition": "excellent",
    "gift": null,
-   "warranty": null
+   "warranty": null,
+   "src_price": 960
   },
   {
    "post": 266,
@@ -73,7 +76,8 @@
    "cycles": null,
    "condition": null,
    "gift": null,
-   "warranty": null
+   "warranty": null,
+   "src_price": 900
   },
   {
    "post": 267,
@@ -89,7 +93,8 @@
    "cycles": null,
    "condition": null,
    "gift": null,
-   "warranty": null
+   "warranty": null,
+   "src_price": 730
   },
   {
    "post": 268,
@@ -105,7 +110,8 @@
    "cycles": null,
    "condition": "minor_display_wear",
    "gift": "glass",
-   "warranty": null
+   "warranty": null,
+   "src_price": 719
   },
   {
    "post": 269,
@@ -121,7 +127,8 @@
    "cycles": null,
    "condition": null,
    "gift": null,
-   "warranty": null
+   "warranty": null,
+   "src_price": 620
   },
   {
    "post": 252,
@@ -137,7 +144,8 @@
    "cycles": null,
    "condition": null,
    "gift": null,
-   "warranty": null
+   "warranty": null,
+   "src_price": 1320
   },
   {
    "post": 254,
@@ -153,7 +161,8 @@
    "cycles": null,
    "condition": null,
    "gift": null,
-   "warranty": null
+   "warranty": null,
+   "src_price": 1130
   },
   {
    "post": 256,
@@ -169,7 +178,8 @@
    "cycles": null,
    "condition": null,
    "gift": null,
-   "warranty": null
+   "warranty": null,
+   "src_price": 980
   },
   {
    "post": 257,
@@ -185,7 +195,8 @@
    "cycles": null,
    "condition": null,
    "gift": null,
-   "warranty": null
+   "warranty": null,
+   "src_price": 1120
   },
   {
    "post": 258,
@@ -218,7 +229,8 @@
    "cycles": null,
    "condition": null,
    "gift": "glass",
-   "warranty": null
+   "warranty": null,
+   "src_price": 820
   },
   {
    "post": 260,
@@ -234,7 +246,8 @@
    "cycles": null,
    "condition": null,
    "gift": null,
-   "warranty": null
+   "warranty": null,
+   "src_price": 780
   },
   {
    "post": 261,
@@ -250,7 +263,8 @@
    "cycles": null,
    "condition": null,
    "gift": null,
-   "warranty": null
+   "warranty": null,
+   "src_price": 240
   },
   {
    "post": 248,
@@ -266,7 +280,8 @@
    "cycles": 124,
    "condition": "ideal",
    "gift": null,
-   "warranty": "check"
+   "warranty": "check",
+   "src_price": 1150
   },
   {
    "post": 250,
@@ -282,7 +297,8 @@
    "cycles": 5,
    "condition": "full_kit",
    "gift": null,
-   "warranty": "apple"
+   "warranty": "apple",
+   "src_price": 1299
   }
  ],
  "_notes": [
@@ -292,7 +308,7 @@
   "Фото: у кожного посту є відео; беремо кадр-обкладинку (video_thumb) з t.me/s/black_store_mk, див. BRIEF.md розділ 10.3."
  ],
  "warranty_days": null,
- "synced_at": "2026-12-17T19:18:32.696Z",
+ "synced_at": "2026-12-17T19:20:36.730Z",
  "skipped": [
   246,
   247,
