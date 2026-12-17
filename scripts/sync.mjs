@@ -113,9 +113,13 @@ async function main() {
       if (!u.sold && /ПРОДАН|SOLD/i.test(p.text)) { u.sold = true; u.sold_date = today; log('продано (позначка в пості):', p.id, u.model); continue; }
       const parsed = BSParse.parse(p.text);
       const n = parsed.kind === 'single' && parsed.units[0];
-      if (n && n.price_usd && n.price_usd !== u.price_usd && Math.abs(n.price_usd - u.price_usd) < u.price_usd * 0.5) {
-        log('нова ціна:', p.id, u.model, u.price_usd, '→', n.price_usd);
-        u.old_usd = n.old_usd || (n.price_usd < u.price_usd ? u.price_usd : null); u.price_usd = n.price_usd;
+      if (n && n.price_usd) {
+        /* ціну міняємо лише тоді, коли змінився сам пост, а не коли розбір відрізняється від даних */
+        if (u.src_price == null) u.src_price = n.price_usd;
+        else if (n.price_usd !== u.src_price && Math.abs(n.price_usd - u.price_usd) < u.price_usd * 0.5) {
+          log('нова ціна в пості:', p.id, u.model, u.price_usd, '→', n.price_usd);
+          u.old_usd = n.old_usd || (n.price_usd < u.price_usd ? u.price_usd : null); u.price_usd = n.price_usd; u.src_price = n.price_usd;
+        }
       }
       continue;
     }
@@ -126,7 +130,7 @@ async function main() {
     const unit = {
       post: p.id, date: p.time ? kyivDay(new Date(p.time)) : today,
       model: n.model, family: n.family, memory: n.memory, color: n.color, battery: n.battery, sim: n.sim,
-      price_usd: n.price_usd, old_usd: n.old_usd || null, cycles: n.cycles, condition: n.condition, gift: n.gift, warranty: n.warranty
+      price_usd: n.price_usd, old_usd: n.old_usd || null, cycles: n.cycles, condition: n.condition, gift: n.gift, warranty: n.warranty, src_price: n.price_usd
     };
     if (!(await makePhoto(p))) unit.noimg = true;
     data.units.push(unit); byPost.set(p.id, unit); newUnits++;

@@ -196,12 +196,13 @@
    "color": null,
    "battery": 90,
    "sim": "physical",
-   "price_usd": 1350,
-   "old_usd": null,
+   "price_usd": 1300,
+   "old_usd": 1350,
    "cycles": null,
    "condition": null,
    "gift": null,
-   "warranty": null
+   "warranty": null,
+   "src_price": 1300
   },
   {
    "post": 259,

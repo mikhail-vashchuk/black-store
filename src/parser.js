@@ -71,9 +71,15 @@ var BSParse = (function () {
     }
     var p;
     if ((p = /НОВА\s+ЦІНА:?\s*([\d\s]+)\$/i.exec(text))) u.price_usd = num(p[1]);
-    else if ((p = /(?:^|[^А-ЯІЇЄҐа-яіїєґ])ЦІНА:?\s*([\d\s]+)\$/i.exec(text))) u.price_usd = num(p[1]);
     else if ((p = /(\d[\d\s]{1,5})\s*\$\s*(?:→|->)\s*(\d[\d\s]{1,5})\s*\$/.exec(text))) { u.price_usd = num(p[2]); u.old_usd = num(p[1]); }
-    else if ((p = /(\d{3,5})\s*\$/.exec(text))) u.price_usd = num(p[1]);
+    else if ((p = /(?:^|[^А-ЯІЇЄҐа-яіїєґ])ЦІНА:?\s*([\d\s]+)\$/i.exec(text))) u.price_usd = num(p[1]);
+    else {
+      /* «1350$» і нижче «🔥 1300$ 🔥» — стара й нова ціна в окремих рядках */
+      var all = [], re = /(\d[\d ]{2,5})\s*\$/g, mm2;
+      while ((mm2 = re.exec(text))) { var v = num(mm2[1]); if (v >= 100) all.push(v); }
+      if (all.length >= 2 && all[all.length - 1] < all[0]) { u.price_usd = all[all.length - 1]; u.old_usd = all[0]; }
+      else if (all.length) u.price_usd = all[0];
+    }
     if (!u.price_usd) return null;
     if (u.old_usd == null) {
       var o = /СТАРА\s+ЦІНА:?\s*([\d\s]+)\$/i.exec(text);
