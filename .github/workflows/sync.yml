@@ -1,0 +1,66 @@
+name: Оновлення з Telegram-каналу
+
+on:
+  schedule:
+    - cron: '7,37 5-20 * * *'   # кожні 30 хв з 7:00 до 22:59 за Києвом
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: black-store-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: ffmpeg
+        run: which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+
+      - name: Читаю канал і курс НБУ
+        id: sync
+        run: node scripts/sync.mjs
+
+      - name: Превʼю посилань для нових телефонів
+        if: steps.sync.outputs.new_units == 'true'
+        run: |
+          pip install -q playwright
+          python -m playwright install --with-deps chromium
+          python scripts/og.py
+
+      - name: Зберігаю дані
+        if: steps.sync.outputs.changed == 'true'
+        run: |
+          git config user.name "black-store-bot"
+          git config user.email "black-store-bot@users.noreply.github.com"
+          git add data img og
+          git commit -m "Оновлення з каналу $(TZ=Europe/Kyiv date +'%d.%m %H:%M')" || exit 0
+          git push
+
+      - name: Збираю сайт
+        if: steps.sync.outputs.changed == 'true' || github.event_name != 'schedule'
+        run: node build.js
+
+      - name: Публікую
+        if: steps.sync.outputs.changed == 'true' || github.event_name != 'schedule'
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./site
+          force_orphan: true
+          user_name: black-store-bot
+          user_email: black-store-bot@users.noreply.github.com

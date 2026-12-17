@@ -1,0 +1,151 @@
+#!/usr/bin/env node
+/* Збирає BLACK STORE v2.
+   site/  — статичний сайт для GitHub Pages: головна + окрема сторінка на кожен телефон
+   dist/BLACK STORE demo.html — один файл для перегляду (сторінки телефонів через #/iphone/...) */
+const fs = require('fs'), path = require('path');
+const ROOT = __dirname, SITE = path.join(ROOT, 'site'), DIST = path.join(ROOT, 'dist');
+const BASE = '/black-store/', SITE_URL = 'https://mikhail-vashchuk.github.io/black-store/';
+const FONT_DIR = path.join(ROOT, 'node_modules', '@fontsource-variable', 'montserrat', 'files');
+const FONTS = [
+  ['montserrat-cyrillic-wght-normal.woff2', 'U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116'],
+  ['montserrat-latin-wght-normal.woff2', 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD']
+];
+const FAVICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#000"/><rect x="9" y="21" width="46" height="22" fill="none" stroke="#fff" stroke-width="2"/><text x="32" y="36.5" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="12" letter-spacing="2" fill="#fff">BS</text></svg>';
+
+const rd = p => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const b64 = p => fs.readFileSync(p).toString('base64');
+const BS = require('./src/core.js');
+const units = JSON.parse(rd('data/units.json'));
+const repair = JSON.parse(rd('data/repair.json'));
+const i18n = JSON.parse(rd('data/i18n.json')); delete i18n._rules;
+const IMG_DIR = path.join(ROOT, 'img');
+/* телефон без фото (напр. пост без відео) — показуємо силует у кольорі телефону */
+units.units.forEach(u => { if (!u.post || !fs.existsSync(path.join(IMG_DIR, 'u-' + u.post + '.webp'))) u.noimg = true; });
+const dayNum = s => { const a = s.split('-'); return Date.UTC(+a[0], +a[1] - 1, +a[2]) / 864e5; };
+const recentSold = units.units.filter(u => u.sold && u.sold_date && dayNum(units.today) - dayNum(u.sold_date) <= 14);
+const CAT_META = JSON.parse(rd('cat/cat.json'));
+require('child_process').execSync('npx esbuild src/cat3d.js --bundle --minify --format=iife --target=es2019 --outfile=cat/cat3d.bundle.js --log-level=warning', { cwd: ROOT, stdio: 'inherit' });
+
+function fontCss(inline) {
+  return FONTS.map(([f, r]) => {
+    const src = inline ? 'data:font/woff2;base64,' + b64(path.join(FONT_DIR, f)) : '../fonts/' + f;
+    return `@font-face{font-family:"Montserrat Variable";font-style:normal;font-display:swap;font-weight:100 900;src:url(${src}) format("woff2");unicode-range:${r}}`;
+  }).join('\n');
+}
+const safe = o => JSON.stringify(o).replace(/</g, '\\u003c');
+
+function renderer(mode, extra) {
+  return BS.make(Object.assign({
+    lang: 'uk', rate: units.rate.usd_uah, rateDefault: units.rate.usd_uah,
+    rateLabels: { uk: units.rate.label_uk, ru: units.rate.label_ru, en: units.rate.label_en },
+    today: units.today, fresh_days: units.fresh_days, i18n, units: units.units, sold: recentSold, repair, syncedAt: units.synced_at,
+    mode, base: mode === 'site' ? BASE : '', siteUrl: SITE_URL, warrantyDays: units.warranty_days
+  }, extra || {}));
+}
+
+function jsonld(R, u) {
+  if (!u) return {
+    '@context': 'https://schema.org', '@type': 'Store', name: 'BLACK STORE', url: SITE_URL,
+    address: { '@type': 'PostalAddress', streetAddress: 'вул. Маріупольська, 47', addressLocality: 'Миколаїв', addressCountry: 'UA' },
+    openingHours: 'Mo-Su 10:00-19:00', sameAs: ['https://www.instagram.com/black_store_mk/', 'https://t.me/black_store_mk']
+  };
+  const url = SITE_URL + 'iphone/' + R.slug(u) + '/';
+  return {
+    '@context': 'https://schema.org', '@type': 'Product', name: u.model + (u.memory ? ' ' + u.memory + ' GB' : '') + (u.color ? ' ' + u.color : ''),
+    image: [SITE_URL + 'img/u-' + u.post + '.webp', SITE_URL + 'og/' + R.slug(u) + '.jpg'], description: R.seo(u).desc, sku: 'BS-' + u.post,
+    brand: { '@type': 'Brand', name: 'Apple' }, color: u.color || undefined,
+    offers: {
+      '@type': 'Offer', url, priceCurrency: 'UAH', price: R.uah(u.price_usd), itemCondition: 'https://schema.org/UsedCondition',
+      availability: R.fresh(u) ? 'https://schema.org/InStock' : 'https://schema.org/LimitedAvailability',
+      seller: { '@type': 'Organization', name: 'BLACK STORE' }
+    }
+  };
+}
+
+function page({ mode, R, u, css, scripts, page, extraData }) {
+  const s = u ? R.seo(u) : { title: R.t('meta_title'), desc: R.t('meta_description') };
+  const url = u ? SITE_URL + 'iphone/' + R.slug(u) + '/' : SITE_URL;
+  const og = u && fs.existsSync(path.join(ROOT, 'og', R.slug(u) + '.jpg')) ? SITE_URL + 'og/' + R.slug(u) + '.jpg' : SITE_URL + 'og.jpg';
+  const body = mode === 'demo' ? '' : (u ? R.product(u) : R.home());
+  const data = Object.assign({ mode, base: mode === 'site' ? BASE : '', siteUrl: SITE_URL, page, units: units.units, repair, i18n, rate: units.rate, today: units.today, fresh_days: units.fresh_days, warranty_days: units.warranty_days, synced_at: units.synced_at, catMeta: CAT_META, catPng: mode === 'site' ? BASE + 'assets/cat.png' : null }, extraData || {});
+  const esc = BS.esc;
+  const fav = mode === 'site' ? BASE + 'favicon.svg' : 'data:image/svg+xml;base64,' + Buffer.from(FAVICON).toString('base64');
+  return `<!DOCTYPE html>
+<html lang="uk" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>${esc(s.title)}</title>
+<meta name="description" content="${esc(s.desc)}">
+<link rel="canonical" href="${url}">
+<meta name="theme-color" content="#000000">
+<meta property="og:type" content="${u ? 'product' : 'website'}">
+<meta property="og:locale" content="uk_UA">
+<meta property="og:site_name" content="BLACK STORE">
+<meta property="og:title" content="${esc(s.title)}">
+<meta property="og:description" content="${esc(s.desc)}">
+<meta property="og:url" content="${url}">
+<meta property="og:image" content="${og}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="${fav}">
+<script>try{var t=localStorage.getItem('bs-theme');if(t==='light')document.documentElement.dataset.theme='light';}catch(e){}</script>
+${css}
+<script type="application/ld+json">${safe(jsonld(R, u))}</script>
+</head>
+<body>
+<div id="app">${body}</div>
+<div class="sheet-wrap" id="sheetWrap" aria-hidden="true"><div class="backdrop" data-close></div><div class="sheet" id="sheet" role="dialog" aria-modal="true" tabindex="-1"><div class="grab" aria-hidden="true"></div><button type="button" class="icon-btn x" data-close aria-label="Закрити"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div id="sheetBody"></div></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="application/json" id="d">${safe(data)}</script>
+${scripts}
+</body>
+</html>
+`;
+}
+
+function main() {
+  fs.rmSync(SITE, { recursive: true, force: true });
+  for (const d of ['assets', 'fonts', 'img', 'og', 'iphone']) fs.mkdirSync(path.join(SITE, d), { recursive: true });
+  fs.mkdirSync(DIST, { recursive: true });
+  FONTS.forEach(([f]) => fs.copyFileSync(path.join(FONT_DIR, f), path.join(SITE, 'fonts', f)));
+  units.units.forEach(u => { if (!u.noimg) fs.copyFileSync(path.join(IMG_DIR, 'u-' + u.post + '.webp'), path.join(SITE, 'img', 'u-' + u.post + '.webp')); });
+  const ogDir = path.join(ROOT, 'og');
+  if (fs.existsSync(ogDir)) fs.readdirSync(ogDir).filter(f => !f.startsWith('demo-')).forEach(f => fs.copyFileSync(path.join(ogDir, f), path.join(SITE, f === 'og.jpg' ? f : 'og/' + f)));
+  fs.writeFileSync(path.join(SITE, 'favicon.svg'), FAVICON);
+  fs.writeFileSync(path.join(SITE, '.nojekyll'), '');
+  const css = rd('src/style.css');
+  fs.writeFileSync(path.join(SITE, 'assets', 'style.css'), css.replace('/*__FONTS__*/', fontCss(false)));
+  ['parser.js', 'core.js', 'client.js'].forEach(f => fs.copyFileSync(path.join(ROOT, 'src', f), path.join(SITE, 'assets', f)));
+  fs.copyFileSync(path.join(ROOT, 'cat', 'cat3d.bundle.js'), path.join(SITE, 'assets', 'cat3d.js'));
+  fs.copyFileSync(path.join(ROOT, 'cat', 'cat.bin'), path.join(SITE, 'assets', 'cat.bin'));
+  if (fs.existsSync(path.join(ROOT, 'cat', 'cat.png'))) fs.copyFileSync(path.join(ROOT, 'cat', 'cat.png'), path.join(SITE, 'assets', 'cat.png'));
+  const siteCss = `<link rel="preload" href="${BASE}fonts/${FONTS[0][0]}" as="font" type="font/woff2" crossorigin>\n<link rel="stylesheet" href="${BASE}assets/style.css">`;
+  const siteJs = ['parser.js', 'core.js', 'client.js'].map(f => `<script src="${BASE}assets/${f}"></script>`).join('\n');
+  const R = renderer('site');
+  fs.writeFileSync(path.join(SITE, 'index.html'), page({ mode: 'site', R, css: siteCss, scripts: siteJs, page: { type: 'home' } }));
+  const urls = [SITE_URL];
+  units.units.forEach(u => {
+    const dir = path.join(SITE, 'iphone', R.slug(u));
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'index.html'), page({ mode: 'site', R, u, css: siteCss, scripts: siteJs, page: { type: 'product', slug: R.slug(u) } }));
+    urls.push(SITE_URL + 'iphone/' + R.slug(u) + '/');
+  });
+  fs.writeFileSync(path.join(SITE, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls.map(u => `<url><loc>${u}</loc></url>`).join('\n') + '\n</urlset>\n');
+  fs.writeFileSync(path.join(SITE, 'robots.txt'), 'User-agent: *\nAllow: /\nSitemap: ' + SITE_URL + 'sitemap.xml\n');
+  fs.writeFileSync(path.join(SITE, '404.html'), page({ mode: 'site', R, css: siteCss, scripts: siteJs, page: { type: 'home' } }));
+
+  /* один файл для перегляду */
+  const demoUnits = units.units.map(u => u.noimg ? Object.assign({}, u) : Object.assign({}, u, { img: 'data:image/webp;base64,' + b64(path.join(IMG_DIR, 'u-' + u.post + '.webp')) }));
+  const RD = BS.make(Object.assign({}, renderer('demo').cfg, { units: demoUnits }));
+  const demoCss = '<style>\n' + css.replace('/*__FONTS__*/', fontCss(true)) + '\n</style>';
+  const demoJs = '<script>\n' + rd('cat/cat3d.bundle.js').replace(/<\/script/g, '<\\/script') + '\n</script>\n<script>\n' + ['parser.js', 'core.js', 'client.js'].map(f => rd('src/' + f)).join('\n;\n') + '\n</script>';
+  const catPngPath = path.join(ROOT, 'cat', 'cat.png');
+  const dhtml = page({ mode: 'demo', R: RD, css: demoCss, scripts: demoJs, page: { type: 'home' }, extraData: { units: demoUnits, catBin: b64(path.join(ROOT, 'cat', 'cat.bin')), catPng: fs.existsSync(catPngPath) ? 'data:image/png;base64,' + b64(catPngPath) : null } });
+  fs.writeFileSync(path.join(DIST, 'BLACK STORE demo.html'), dhtml);
+  let tot = 0; (function walk(d) { fs.readdirSync(d, { withFileTypes: true }).forEach(e => { const p = path.join(d, e.name); e.isDirectory() ? walk(p) : tot += fs.statSync(p).size; }); })(SITE);
+  console.log('pages:', urls.length, 'site KB:', Math.round(tot / 1024), 'demo KB:', Math.round(dhtml.length / 1024));
+}
+main();
