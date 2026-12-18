@@ -28,7 +28,7 @@
     R = BS.make({
       lang: S.lang, rate: D.rate.usd_uah, rateDefault: D.rate.usd_uah, rateLabels: { uk: D.rate.label_uk, ru: D.rate.label_ru, en: D.rate.label_en },
       today: kyiv().ymd, fresh_days: D.fresh_days, i18n: D.i18n, units: D.units, sold: recentSold(), repair: D.repair, syncedAt: D.synced_at,
-      mode: D.mode, base: D.base, siteUrl: D.siteUrl, warrantyDays: D.warranty_days
+      mode: D.mode, base: D.base, siteUrl: D.siteUrl, warrantyDays: D.warranty_days, catPng: D.catPng, shots: D.shots
     });
     return R;
   }
@@ -234,223 +234,50 @@
   var tt;
   function toast(s) { var el = $('#toast'); el.textContent = s; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(function () { el.classList.remove('on'); }, 2200); }
 
-  /* ============ Кіт: живе на полицях і веде по сайту ============ */
+  /* ============ Кіт-підбирач: сидить на полиці біля підбору ============ */
   var Cat = (function () {
-    var layer, cv, hit, bubble, api = null, fallback = null, cur = null, curName = null, pos = null, anim = null, ready = false;
-    var SZ = 200, G = { x: 0.5, y: 0.93 }, lookTimer = 0, pointerAt = 0, sleepTimer = 0, bubbleTimer = 0, pending = null, pendT = 0;
-    var SCALE = { finder: 1 };
-    var said = {};
-    function el(tag, cls) { var e = document.createElement(tag); if (cls) e.className = cls; return e; }
-    function build() {
-      layer = el('div', 'cat-layer'); layer.setAttribute('aria-hidden', 'true');
-      cv = el('canvas', 'cat-cv'); hit = el('div', 'cat-hit'); bubble = el('div', 'cat-say');
-      layer.appendChild(cv); layer.appendChild(bubble); layer.appendChild(hit);
-      document.body.appendChild(layer);
-      SZ = innerWidth < 700 ? 176 : 220;
-      cv.style.width = cv.style.height = SZ + 'px'; cv.width = cv.height = SZ;
-      layer.style.width = layer.style.height = SZ + 'px';
-      hit.addEventListener('click', function () { tap(); });
+    var box = null, cv = null, api = null, pointerAt = 0, sleepT = 0, io2 = null, loading = false;
+    var G = { x: 0.5, y: 0.8895 };
+    function webgl2() { try { return !!(window.WebGL2RenderingContext && document.createElement('canvas').getContext('webgl2')); } catch (e) { return false; } }
+    function head() { var r = box.getBoundingClientRect(); return { x: r.left + r.width * G.x, y: r.top + r.height * (G.y - 0.66) }; }
+    function look(el) { if (!api || !box || !el) return; var r = el.getBoundingClientRect(), h = head(); api.lookAt(r.left + r.width / 2 - h.x, r.top + Math.min(r.height / 2, 70) - h.y); }
+    function lookDefault() { look($('#fResults .f-card') || $('#fBudget')); }
+    function nap() { clearTimeout(sleepT); if (api && !isOpen()) sleepT = setTimeout(function () { api.setSleep(true); }, 12000); }
+    function mount() {
+      box = $('#app .cat-box'); if (!box) return false;
+      if (cv) { box.appendChild(cv); box.classList.add('live', 'nohop'); }
+      if (io2) io2.disconnect();
+      if ('IntersectionObserver' in window) { io2 = new IntersectionObserver(function (es) { if (api) api.setActive(es[0].isIntersecting && !reduce); }); io2.observe(box); }
+      box.onclick = function () { if (api) { api.tap(); nap(); } };
+      return true;
     }
-    function webgl2() { try { var c = document.createElement('canvas'); return !!(window.WebGL2RenderingContext && c.getContext('webgl2')); } catch (e) { return false; } }
-    function load() {
-      build();
-      if (!webgl2()) return useFallback();
-      var done = function (buf) {
+    function start() {
+      if (loading || !mount() || !webgl2()) return; loading = true;
+      cv = document.createElement('canvas'); cv.className = 'cat-cv'; box.appendChild(cv);
+      var go = function (buf) {
         try {
           api = BSCat.createCat(cv, buf, D.catMeta, { theme: document.documentElement.dataset.theme, manual: reduce });
-          var g = api.groundPoint(); G = { x: g.x, y: g.y }; window.__bsCat = api;
-          if (reduce) api.renderOnce(1);
-          ready = true; enter();
-        } catch (e) { useFallback(); }
+          window.__bsCat = api; if (reduce) api.renderOnce(1);
+          requestAnimationFrame(function () { box.classList.add('live'); lookDefault(); setTimeout(function () { if (api) api.blink(true); }, 700); });
+          nap();
+        } catch (e) { if (cv.parentNode) cv.parentNode.removeChild(cv); cv = null; }
       };
-      var getBin = function () {
-        if (D.catBin) { var b = atob(D.catBin), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); done(u.buffer); }
-        else fetch(D.base + 'assets/cat.bin').then(function (r) { return r.arrayBuffer(); }).then(done, useFallback);
+      var bin = function () {
+        if (D.catBin) { var b = atob(D.catBin), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); go(u.buffer); }
+        else fetch(D.base + 'assets/cat.bin').then(function (r) { return r.arrayBuffer(); }).then(go, function () { });
       };
-      if (window.BSCat) getBin();
-      else { var s = document.createElement('script'); s.src = D.base + 'assets/cat3d.js'; s.onload = getBin; s.onerror = useFallback; document.head.appendChild(s); }
+      if (window.BSCat) bin(); else { var sc = document.createElement('script'); sc.src = D.base + 'assets/cat3d.js'; sc.onload = bin; document.head.appendChild(sc); }
     }
-    function useFallback() {
-      if (fallback || !D.catPng) return;
-      cv.style.display = 'none'; fallback = el('img', 'cat-img'); fallback.alt = ''; fallback.src = D.catPng; fallback.width = SZ; fallback.height = SZ;
-      layer.insertBefore(fallback, cv); G = { x: 0.5, y: 0.93 }; ready = true; enter();
-    }
-    function perchRect(p) {
-      var r = p.getBoundingClientRect();
-      return { x: r.left + scrollX + r.width / 2, y: r.bottom + scrollY, w: r.width, h: r.height };
-    }
-    function target(name) { return { k: SCALE[name] || .74 }; }
-    function setPos(x, y, k, alpha) {
-      pos = { x: x, y: y, k: k };
-      var left = x - G.x * SZ, top = y - G.y * SZ;
-      layer.style.transform = 'translate3d(' + left.toFixed(1) + 'px,' + top.toFixed(1) + 'px,0)';
-      var node = fallback || cv;
-      node.style.transformOrigin = (G.x * 100) + '% ' + (G.y * 100) + '%';
-      node.style.transform = 'scale(' + k.toFixed(3) + ')';
-      hit.style.cssText = 'left:' + (G.x * SZ - SZ * .22 * k) + 'px;top:' + (G.y * SZ - SZ * .8 * k) + 'px;width:' + (SZ * .44 * k) + 'px;height:' + (SZ * .8 * k) + 'px';
-      if (alpha != null) layer.style.opacity = alpha;
-      placeBubble(); checkVis();
-    }
-    var visNow = null;
-    function checkVis() {
-      if (!api || !pos) return;
-      var gy = pos.y - scrollY, v = gy > -30 && gy - SZ * pos.k < innerHeight + 30;
-      if (v !== visNow) { visNow = v; api.setActive(v && !reduce); if (v && reduce) api.renderOnce(); }
-    }
-    function headScreen() { // координати голови кота у вікні
-      if (!pos) return { x: 0, y: 0 };
-      return { x: pos.x - scrollX, y: pos.y - scrollY - SZ * .74 * pos.k };
-    }
-    function perches() { return $$('#app [data-perch]'); }
-    function pickPerch() {
-      var ps = perches(); if (!ps.length) return null;
-      var line = innerHeight * .42, best = null, bd = 1e9;
-      ps.forEach(function (p) {
-        var sec = p.closest('section, article, .hero') || p, r = sec.getBoundingClientRect();
-        var d = (r.top <= line && r.bottom >= line) ? 0 : Math.min(Math.abs(r.top - line), Math.abs(r.bottom - line));
-        if (d < bd) { bd = d; best = p; }
-      });
-      return best;
-    }
-    function enter() {
-      var p = pickPerch(); if (!p) return;
-      cur = p; curName = p.dataset.perch;
-      var r = perchRect(p), k = target(curName).k;
-      if (reduce) { setPos(r.x, r.y, k, 1); arrive(); return; }
-      /* кіт застрибує на полицю зверху */
-      setPos(r.x + 30, r.y - 140, k * .9, 0);
-      requestAnimationFrame(function () { fly(r.x, r.y, k, 620, true); });
-    }
-    function fly(x, y, k, dur, intro) {
-      var from = pos || { x: x, y: y - 100, k: k }, t0 = performance.now();
-      var dist = Math.hypot(x - from.x, y - from.y), h = Math.min(200, 50 + dist * .16);
-      if (api) { api.setSleep(false); api.jump(dur, y > from.y ? 1 : -1); }
-      hit.style.pointerEvents = 'none';
-      hideBubble();
-      cancelAnimationFrame(anim);
-      (function step(now) {
-        var t = Math.max(0, Math.min(1, (now - t0) / dur)), e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-        var xx = from.x + (x - from.x) * e, yy = from.y + (y - from.y) * e - h * 4 * t * (1 - t);
-        setPos(xx, yy, from.k + (k - from.k) * e, intro ? Math.min(1, t * 3) : 1);
-        if (t < 1) anim = requestAnimationFrame(step); else { anim = null; arrive(); setTimeout(onScroll, 60); }
-      })(t0);
-    }
-    function moveTo(p, how) {
-      if (!p) return;
-      var r = perchRect(p), k = target(p.dataset.perch).k, changed = p.dataset.perch !== curName;
-      cur = p; curName = p.dataset.perch;
-      if (!pos || how === 'snap' || !changed && how !== 'hop') { setPos(r.x, r.y, k, 1); if (changed) arrive(); return; }
-      if (reduce) { setPos(r.x, r.y, k, 1); arrive(); return; }
-      var dist = Math.hypot(r.x - pos.x, r.y - pos.y);
-      fly(r.x, r.y, k, Math.max(520, Math.min(950, 380 + dist * .35)));
-    }
-    /* що кіт каже і куди дивиться на кожній полиці */
-    function line() {
-      switch (curName) {
-        case 'hero': return 'cat_hero';
-        case 'phones': return ($('#grid') && !$('#grid').children.length) ? 'cat_empty' : 'cat_phones';
-        case 'repair': var st = S.repair; if (!st.model) return 'cat_r1'; if (!st.issue) return 'cat_r2'; return D.repair.services[st.issue][st.model] ? 'cat_r3' : 'cat_rask';
-        case 'more': return 'cat_more';
-        case 'contacts': return isOpen() ? 'cat_open' : 'cat_closed';
-        case 'product': return 'cat_product';
-        case 'sold': return 'cat_sold';
-      }
-      return null;
-    }
-    function lookSel() {
-      switch (curName) {
-        case 'finder': return $('#fResults .f-card') ? '#fResults .f-card' : '#fBudget';
-        case 'hero': return '.hero-ex';
-        case 'phones': return ($('#grid') && !$('#grid').children.length) ? '#emptyCta' : '#q';
-        case 'repair': var st = S.repair; return !st.model ? '.gens' : !st.issue ? '.issues' : ($('#repairCta') ? '.r-price' : '.r-res');
-        case 'more': return '.tiles';
-        case 'contacts': return '.contact address';
-        case 'product': return '.p-cta [data-want]';
-        case 'sold': return '.similar';
-      }
-      return null;
-    }
-    function lookAtSel() {
-      if (!api) return; var sel = lookSel(), t = sel && $(sel);
-      if (!t) { api.lookAt(null); return; }
-      var r = t.getBoundingClientRect(), h = headScreen();
-      api.lookAt(r.left + r.width / 2 - h.x, r.top + Math.min(r.height / 2, 60) - h.y);
-    }
-    function arrive() {
-      hit.style.pointerEvents = '';
-      if (api) api.setProp(curName === 'repair' ? 'screwdriver' : null);
-      lookAtSel();
-      var key = line(), once = { hero: 1, phones: 1, more: 1, product: 1 };
-      var sk = 'bs-said-' + curName;
-      if (key && !(once[curName] && (said[sk] || sstore(sk)))) {
-        clearTimeout(bubbleTimer);
-        bubbleTimer = setTimeout(function () { say(key); said[sk] = 1; sstore(sk, '1'); }, curName === 'hero' ? 1400 : 350);
-      }
-      clearTimeout(sleepTimer);
-      if (api && !isOpen()) sleepTimer = setTimeout(function () { api.setSleep(true); }, 9000);
-    }
-    function say() { /* кіт більше не говорить бульбашками: він показує поглядом і рухом */ }
-    function hideBubble() { if (bubble) bubble.classList.remove('on'); }
-    function placeBubble() {
-      if (!pos || !bubble) return;
-      var k = pos.k, headTop = G.y * SZ - SZ * .74 * k, stagey = /^(hero|product|sold)$/.test(curName);
-      var anchor = G.x * SZ + SZ * (stagey ? .2 : .12) * k;          // правий край бульбашки — біля кота
-      var avail = pos.x - G.x * SZ + anchor - 14;                     // місце ліворуч до краю екрана
-      var maxW = stagey && cur ? Math.min(230, cur.getBoundingClientRect().width + 36) : 250;
-      bubble.style.left = 'auto';
-      bubble.style.right = (SZ - anchor) + 'px';
-      bubble.style.maxWidth = Math.max(140, Math.min(maxW, avail)) + 'px';
-      bubble.style.bottom = (SZ - headTop + 4) + 'px';
-    }
-    function tap() {
-      if (!pos) return;
-      if (api) api.tap();
-      say(line(), true);
-      clearTimeout(sleepTimer);
-      if (api && !isOpen()) sleepTimer = setTimeout(function () { api.setSleep(true); }, 12000);
-    }
-    /* стежимо за прокруткою: кіт перестрибує за людиною */
-    var tick = false;
-    function onScroll() {
-      if (!ready || tick) return; tick = true;
-      requestAnimationFrame(function () {
-        tick = false;
-        checkVis();
-        var p = pickPerch(), now = performance.now();
-        if (p && p !== cur) {
-          if (!anim && pending === p && now - pendT > 160) { pending = null; moveTo(p); }
-          else {
-            if (pending !== p) { pending = p; pendT = now; }
-            clearTimeout(onScroll._t); onScroll._t = setTimeout(onScroll, anim ? 240 : 200);
-          }
-        } else pending = null;
-        if (!anim && api && performance.now() - pointerAt > 2500) lookAtSel();
-      });
-    }
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', function () { if (ready && cur && document.contains(cur)) moveTo(cur, 'snap'); });
-    window.addEventListener('pointermove', function (e) {
-      if (!api || !pos || e.pointerType === 'touch') return;
-      pointerAt = performance.now(); var h = headScreen(); api.lookAt(e.clientX - h.x, e.clientY - h.y);
-    }, { passive: true });
-    window.addEventListener('pointerdown', function (e) {
-      if (!api || !pos) return; pointerAt = performance.now(); var h = headScreen(); api.lookAt(e.clientX - h.x, e.clientY - h.y);
-    }, { passive: true });
-
+    window.addEventListener('pointermove', function (e) { if (!api || e.pointerType === 'touch') return; pointerAt = performance.now(); var h = head(); api.lookAt(e.clientX - h.x, e.clientY - h.y); }, { passive: true });
+    window.addEventListener('scroll', function () { if (api && performance.now() - pointerAt > 2000) lookDefault(); }, { passive: true });
     return {
-      start: function () { if (D.noCat) return; var go = function () { load(); }; if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 1500 }); else setTimeout(go, 600); },
-      relayout: function (how) {
-        if (!ready) return;
-        var p = (curName && $('#app [data-perch="' + curName + '"]')) || pickPerch();
-        if (how === 'hop' || !p) { p = pickPerch(); if (p) { pos = null; cur = null; curName = null; enter(); } return; }
-        moveTo(p, 'snap');
-      },
+      start: start,
+      relayout: function () { if (box && !document.contains(box)) mount(); else if (!box) mount(); },
       theme: function (th) { if (api) api.setTheme(th); },
-      react: function () { if (api) { api.setSleep(false); api.blink(true); } },
-      onFind: function (n, hop) { if (!api || curName !== 'finder') return; api.setSleep(false); if (hop && !reduce) api.jump(420, -1); if (!n) api.blink(true); lookAtSel(); },
-      lookAt: function (el) { if (!api || !pos || !el) return; var r = el.getBoundingClientRect(), h = headScreen(); api.lookAt(r.left + r.width / 2 - h.x, r.top + r.height / 2 - h.y); pointerAt = performance.now(); },
-      onRepair: function () { if (curName === 'repair') { lookAtSel(); say(line(), true); if (api) api.setSleep(false); } },
-      onGrid: function (n) { if (curName === 'phones' && !n) { lookAtSel(); say('cat_empty', true); } else if (curName === 'phones') lookAtSel(); }
+      react: function () { if (api) { api.setSleep(false); api.blink(true); nap(); } },
+      onFind: function (n, hop) { if (!api) return; api.setSleep(false); if (hop && !reduce) api.jump(420, -1); if (!n) api.blink(true); setTimeout(lookDefault, 60); nap(); },
+      lookAt: function (el) { pointerAt = performance.now(); look(el); },
+      onRepair: function () { }, onGrid: function () { }
     };
   })();
 
@@ -496,7 +323,7 @@
     }
   });
   document.addEventListener('change', function (e) {
-    if (e.target.id === 'fTrade') { var sel = $('#fTradeModel'); sel.hidden = !e.target.checked; S.finder.trade = e.target.checked ? sel.value : ''; }
+    if (e.target.id === 'fTrade') { var sel = $('#fTradeModel'); sel.closest('.f-tm').hidden = !e.target.checked; e.target.closest('.f-trade').classList.toggle('on', e.target.checked); S.finder.trade = e.target.checked ? sel.value : ''; if (e.target.checked) Cat.lookAt(sel); }
     if (e.target.id === 'fTradeModel') S.finder.trade = e.target.value;
   });
   document.addEventListener('keydown', function (e) {
@@ -522,5 +349,5 @@
   var needRender = D.mode === 'demo' || S.lang !== 'uk' || (hr && hr.type === 'product') || kyiv().ymd !== D.today;
   if (needRender) render({ anchor: hr && hr.anchor }); else enhance();
   setInterval(status, 60000);
-  if (document.readyState === 'complete') Cat.start(); else window.addEventListener('load', Cat.start);
+  Cat.start();
 })();

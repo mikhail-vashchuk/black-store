@@ -130,7 +130,7 @@ var BS = (function () {
     function header() {
       return '<header class="top"><div class="wrap">' +
         '<a class="logo" id="logo" href="' + esc(homeHref()) + '" aria-label="BLACK STORE">' +
-        '<span class="logo-box"><svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none"><rect x="0" y="0" width="100" height="100" pathLength="1" vector-effect="non-scaling-stroke"/></svg><span>BLACK STORE</span></span><span class="logo-sub">SERVICE</span></a>' +
+        '<span class="logo-box"><svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none"><rect x="0" y="0" width="100" height="100" pathLength="1" vector-effect="non-scaling-stroke"/></svg><span>BLACK STORE</span>' + CAT_MARK + '</span><span class="logo-sub">SERVICE</span></a>' +
         '<nav class="nav" aria-label="BLACK STORE"><a href="' + esc(homeHref('phones')) + '">' + T('nav_phones') + '</a><a href="' + esc(homeHref('repair')) + '">' + T('nav_repair') + '</a><a href="' + esc(homeHref('contacts')) + '">' + T('nav_contacts') + '</a></nav>' +
         '<div class="tools"><div class="langs" role="group" aria-label="' + T('lang_label') + '">' +
         ['uk', 'ru', 'en'].map(function (l) { return '<button type="button" data-lang="' + l + '" aria-pressed="' + (l === C.lang) + '">' + (l === 'uk' ? 'UA' : l.toUpperCase()) + '</button>'; }).join('') + '</div>' +
@@ -139,7 +139,7 @@ var BS = (function () {
         '</div></div></header>';
     }
     function footer() {
-      return '<footer class="foot"><div class="wrap ft"><div><p class="tagline">' + T('footer_tagline') + '</p><p>' + esc(t('address')) + '. ' + esc(t('hours')) + '.</p><p>' + esc(t('footer_rate', { rate: rateLabel() })) + '</p>' + (C.syncedAt ? '<p class="sync">' + esc(t('sync_note', { when: fmtWhen(C.syncedAt) })) + '</p>' : '') + '</div>' +
+      return '<footer class="foot"><div class="wrap ft"><div class="ft-brand">' + CAT_MARK + '<div><p class="tagline">' + T('footer_tagline') + '</p><p>' + esc(t('footer_rate', { rate: rateLabel() })) + '</p></div></div>' +
         '<div class="ft-links"><a href="https://t.me/black_store_mk" target="_blank" rel="noopener">Telegram</a><a href="https://www.instagram.com/black_store_mk/" target="_blank" rel="noopener">Instagram</a></div></div></footer>';
     }
     function fmtWhen(iso) {
@@ -148,7 +148,8 @@ var BS = (function () {
       catch (e) { return iso.slice(0, 10); }
       return fmtDate(p.year + '-' + p.month + '-' + p.day) + (C.lang === 'en' ? ', ' : C.lang === 'ru' ? ' в ' : ' о ') + p.hour + ':' + p.minute;
     }
-    function perch(name, cls) { return '<div class="perch' + (cls ? ' ' + cls : '') + '" data-perch="' + name + '" aria-hidden="true"><i class="ledge"></i></div>'; }
+    var CAT_MARK = '<svg class="cat-mark" viewBox="0 0 22 24" aria-hidden="true"><path d="M4.5 23c-1.6-5.6.6-10 3.3-12.2l-.7-4.6 2.7 2.5c.9-.3 1.9-.3 2.8 0l2.7-2.5-.7 4.6c2.7 2.2 4.9 6.6 3.3 12.2z" fill="#050506" stroke="currentColor" stroke-width=".9" stroke-linejoin="round"/><path d="M18.5 22.5c2.6.2 3.4-1.6 3-3.6" fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round"/><circle cx="9.6" cy="12.6" r=".85" fill="#FFCC00"/><circle cx="12.6" cy="12.6" r=".85" fill="#FFCC00"/><path d="M7.6 16.4c2.2 1 4.8 1 7 0" stroke="#FFCC00" stroke-width="1.1" fill="none" stroke-linecap="round"/></svg>';
+    function perch(name, cls) { return '<div class="perch' + (cls ? ' ' + cls : '') + '" data-perch="' + name + '" aria-hidden="true">' + (name === 'finder' && C.catPng ? '<div class="cat-box" title="' + T('cat_label') + '"><img class="cat-pre" src="' + esc(C.catPng) + '" alt="" width="440" height="440" fetchpriority="high"></div>' : '') + '<i class="ledge"></i></div>'; }
     function warrantyText() { return C.warrantyDays ? t('trust_warranty_days', { days: C.warrantyDays }) : t('trust_warranty'); }
 
     /* ---------- Головна ---------- */
@@ -238,8 +239,8 @@ var BS = (function () {
         '<p class="f-lab2">' + T('find_wants') + '</p><div class="f-wants">' + WANTS.map(function (k) {
           return '<button type="button" class="want-chip" data-wish="' + k + '" aria-pressed="' + !!fs.wants[k] + '">' + WISH_ICON[k] + '<span>' + T('wish_' + k) + '</span></button>';
         }).join('') + '</div>' +
-        '<div class="f-trade"><label class="tg"><input type="checkbox" id="fTrade"' + (fs.trade ? ' checked' : '') + '><span>' + T('find_trade') + '</span></label>' +
-        '<select id="fTradeModel" aria-label="' + T('find_trade_model') + '"' + (fs.trade ? '' : ' hidden') + '>' + models.map(function (m) { return '<option' + (m === fs.trade ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') + '</select></div>' +
+        '<div class="f-trade' + (fs.trade ? ' on' : '') + '"><label class="tg"><input type="checkbox" id="fTrade"' + (fs.trade ? ' checked' : '') + '><span><b>' + T('find_trade') + '</b><small>' + T('find_trade_hint') + '</small></span></label>' +
+        '<label class="f-tm"' + (fs.trade ? '' : ' hidden') + '><span>' + T('find_trade_model') + '</span><select id="fTradeModel">' + models.map(function (m) { return '<option' + (m === (fs.trade || '13') ? ' selected' : '') + ' value="' + esc(m) + '">iPhone ' + esc(m) + '</option>'; }).join('') + '</select></label></div>' +
         '</form><div class="f-results" id="fResults" aria-live="polite">' + finderResults(fs) + '</div></div>' +
         '</div></section>';
     }
@@ -378,7 +379,7 @@ var BS = (function () {
       phone: '<svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="38" y="12" width="46" height="94" rx="10"/><rect x="42" y="16" width="38" height="24" rx="6" opacity=".55"/><circle cx="51" cy="25" r="5"/><circle cx="64" cy="25" r="5"/><circle cx="74" cy="31" r="2.2"/><path d="M26 30c-6 8-6 20 0 28M18 24c-10 13-10 33 0 46" opacity=".5"/></svg>',
       station: '<svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="22" y="38" width="76" height="58" rx="8"/><path d="M44 38V28a4 4 0 0 1 4-4h24a4 4 0 0 1 4 4v10"/><rect x="32" y="50" width="26" height="16" rx="2"/><path d="M45 54l-3 5h5l-3 5"/><circle cx="74" cy="74" r="4"/><circle cx="86" cy="74" r="4"/><path d="M32 82h26M36 96v4M84 96v4"/></svg>',
       dyson: '<svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="52" y="44" width="16" height="62" rx="8"/><path d="M52 60h16M56 100h8"/><path d="M60 44V22"/><path d="M48 14c8-5 18-3 22 4 3 6-1 13-8 13s-9-6-6-10 9-2 9 2" /><path d="M78 30c6 4 8 11 6 17M84 22c9 6 12 17 9 27" opacity=".5"/></svg>',
-      order: '<svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 52l36-16 36 16v38L60 106 24 90z"/><path d="M24 52l36 16 36-16M60 68v38M42 44l36 16"/><path d="M70 24c10-8 24-10 34-6" stroke-dasharray="3 5"/><path d="M98 12l8 6-9 3" /></svg>',
+      order: '<svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M43 56c-2-8 0-15 5-19l-1-9 7 6c3-1 7-1 10 0l7-6-1 9c5 4 7 11 5 19" fill="#050506" stroke="currentColor"/><circle cx="54" cy="47" r="2.3" fill="#FFCC00" stroke="none"/><circle cx="66" cy="47" r="2.3" fill="#FFCC00" stroke="none"/><path d="M58 52h4l-2 2z" fill="currentColor" stroke="none"/><path d="M24 56l36-12 36 12v36L60 106 24 92z" fill="var(--bg-tile,#141415)"/><path d="M24 56l36 14 36-14M60 70v36"/><path d="M24 56l-8 10 36 14 8-10M96 56l8 10-36 14-8-10"/><path d="M84 22c8-5 18-6 26-3" stroke-dasharray="3 5"/><path d="M104 12l7 7-9 2"/></svg>',
       acc: '<svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="20" y="22" width="40" height="76" rx="10"/><rect x="24" y="26" width="14" height="14" rx="4"/><rect x="66" y="30" width="34" height="62" rx="8" opacity=".55"/><path d="M72 38l22 22M72 52l14 14" opacity=".55"/><rect x="50" y="70" width="40" height="24" rx="6"/><path d="M56 82h14M90 78v8"/></svg>'
     };
     function tile(cls, glow, ill, h, body, link) {
@@ -386,16 +387,15 @@ var BS = (function () {
     }
     function more() {
       var tg = 'https://t.me/' + TG, a = function (href, label) { return '<a href="' + esc(href) + '" target="_blank" rel="noopener">' + label + '</a>'; };
-      return '<section class="sec" id="more" aria-labelledby="mo-h"><div class="wrap"><div class="sec-head"><div><h2 id="mo-h">' + T('more_title') + '</h2></div></div><div class="tiles">' +
-        tile('wide', '#C8622C', 'phone', T('more_new_title'), '<p>' + T('more_new_text') + '</p>', a(tgLink(t('msg_new')), T('more_new_cta'))) +
-        tile('', '#FFCC00', 'station', T('more_stations_title'), '<dl class="prices"><div><dt>' + T('more_sako') + '</dt><dd class="num">' + money(33000) + '</dd></div><div><dt>' + T('more_marstek') + '</dt><dd class="num">' + money(64000) + '</dd></div></dl>', a(tg, T('more_cta'))) +
-        tile('', '#D9A7B0', 'dyson', T('more_dyson_title'), '<p>' + T('more_dyson_text') + '</p>', a(tg, T('more_cta'))) +
-        tile('', '#5B7FB5', 'order', T('more_order_title'), '<p>' + T('more_order_text') + '</p>', a(tg, T('more_cta'))) +
+      var shot = function (src, name, price) { return '<figure class="shot"><img src="' + esc((C.shots || {})[src] || '') + '" alt="' + esc(name) + '" loading="lazy" width="640" height="560"><figcaption><span>' + esc(name) + '</span><b class="num">' + price + '</b></figcaption></figure>'; };
+      return '<section class="sec" id="more" aria-labelledby="mo-h"><div class="wrap"><div class="sec-head"><div><h2 id="mo-h">' + T('more_title') + '</h2></div></div>' +
+        '<div class="tiles">' +
+        '<article class="tile photo-tile" style="--glow:#FFCC00"><h3>' + T('more_stations_title') + '</h3><p>' + T('more_stations_text') + '</p><div class="shots">' + shot('st-sako.webp', 'SAKO Alpha-ESS, 1000\u00a0Вт, 2\u00a0кВт·год', money(33000)) + shot('st-marstek.webp', 'Marstek Venus-E, 5,12\u00a0кВт·год', money(62000)) + '</div>' + a(tg, T('more_cta')) + '</article>' +
+        '<article class="tile photo-tile" style="--glow:#D9A7B0"><h3>' + T('more_dyson_title') + '</h3><p>' + T('more_dyson_text') + '</p><div class="shots one"><figure class="shot"><img src="' + esc((C.shots || {})['dy-airwrap.webp'] || '') + '" alt="Dyson Airwrap i.d. Amber Silk, Patina/Topaz" loading="lazy" width="640" height="544"><figcaption><span>Airwrap i.d.: Amber Silk, Patina/Topaz</span></figcaption></figure></div>' + a(tg, T('more_cta')) + '</article>' +
+        tile('', '#C8622C', 'phone', T('more_new_title'), '<p>' + T('more_new_text') + '</p>', a(tgLink(t('msg_new')), T('more_new_cta'))) +
+        tile('cat-tile', '#5B7FB5', 'order', T('more_order_title'), '<p>' + T('more_order_text') + '</p>', a(tg, T('more_cta'))) +
         tile('', '#8FA98A', 'acc', T('more_acc_title'), '<p>' + T('more_acc_text') + '</p>', a(tg, T('more_cta'))) +
-        '</div>' +
-        '<div class="trust"><div>' + T('trust_range') + '</div><div>' + esc(nb(warrantyText())) + '</div><div>' + T('trust_delivery2') + '</div><div>' + T('trust_store') + '</div></div>' +
-        '<figure class="review"><blockquote lang="uk">' + esc(C.i18n.uk.review_text) + '</blockquote><figcaption>' + T('review_caption') + '</figcaption></figure>' +
-        '</div></section>';
+        '</div></div></section>';
     }
     function esim() {
       return '<section class="sec" id="esim" aria-labelledby="es-h"><div class="wrap"><div class="sec-head"><div><h2 id="es-h">' + T('esim_title') + '</h2><p class="lead">' + T('esim_lead') + '</p></div></div><div class="myths">' +
@@ -410,15 +410,16 @@ var BS = (function () {
         '<radialGradient id="warm" cx=".5" cy=".45" r=".7"><stop offset="0" stop-color="#FFE8B8" stop-opacity=".55"/><stop offset="1" stop-color="#FFE8B8" stop-opacity="0"/></radialGradient>' +
         '<pattern id="br" width="36" height="16" patternUnits="userSpaceOnUse"><path d="M0 15.5h36M18 0v8M0 8h36M0 0v8" stroke="#fff" stroke-opacity=".05" fill="none"/></pattern></defs>' +
         '<rect width="520" height="320" rx="18" fill="#17171a"/><rect width="520" height="320" rx="18" fill="url(#br)"/>' +
-        '<g class="sign"><rect x="170" y="26" width="180" height="40" fill="none" stroke="#F4F4F1" stroke-width="1.6"/><text x="260" y="52" text-anchor="middle" fill="#F4F4F1" font-family="Montserrat Variable,Montserrat,sans-serif" font-size="15" letter-spacing="5">BLACK STORE</text>' +
+        '<g class="sign"><rect x="170" y="26" width="180" height="40" fill="none" stroke="#F4F4F1" stroke-width="1.6"/><g transform="translate(318 4.6) scale(1.02)"><path d="M4.5 23c-1.6-5.6.6-10 3.3-12.2l-.7-4.6 2.7 2.5c.9-.3 1.9-.3 2.8 0l2.7-2.5-.7 4.6c2.7 2.2 4.9 6.6 3.3 12.2z" fill="#17171a" stroke="#F4F4F1" stroke-width="1" stroke-linejoin="round"/><path d="M18.5 22.5c2.6.2 3.4-1.6 3-3.6" fill="none" stroke="#F4F4F1" stroke-width="1" stroke-linecap="round"/><circle class="eye" cx="9.6" cy="12.6" r=".95" fill="#FFCC00"/><circle class="eye" cx="12.6" cy="12.6" r=".95" fill="#FFCC00"/></g><text x="260" y="52" text-anchor="middle" fill="#F4F4F1" font-family="Montserrat Variable,Montserrat,sans-serif" font-size="15" letter-spacing="5">BLACK STORE</text>' +
         '<path d="M298 76h18" stroke="#97968F"/><text x="350" y="80" text-anchor="end" fill="#97968F" font-family="Montserrat Variable,Montserrat,sans-serif" font-size="7" letter-spacing="3">SERVICE</text></g>' +
         '<rect x="40" y="104" width="290" height="180" rx="4" fill="url(#gl)" stroke="#2c2c30" stroke-width="3"/>' +
         '<g class="lit"><rect x="40" y="104" width="290" height="180" rx="4" fill="url(#warm)"/>' + shelf(150) + shelf(206) + shelf(262) +
         ph(70, 124, '#C8622C') + ph(92, 124, '#33456A') + ph(114, 124, '#CFCFCB') + ph(150, 124, '#C7B08E') + ph(172, 124, '#2B2B2E') + ph(232, 124, '#C8622C') + ph(254, 124, '#DAD6CF') + ph(276, 124, '#33456A') +
         ph(70, 180, '#C7B08E') + ph(92, 180, '#2B2B2E') + ph(130, 180, '#DAD6CF') + ph(152, 180, '#5E7A63') + ph(210, 180, '#33456A') + ph(232, 180, '#C8622C') + ph(276, 180, '#CFCFCB') + '</g>' +
         '<rect class="night" x="40" y="104" width="290" height="180" rx="4" fill="#000"/>' +
-        '<g class="shopcat"><path d="M228 262c-2-14 2-24 10-28l-2-9 6 6c3-1 7-1 10 0l6-6-2 9c8 4 11 14 9 28z" fill="#050506"/><path d="M267 260c10 0 16-4 18-10" stroke="#050506" stroke-width="4" fill="none" stroke-linecap="round"/>' +
-        '<circle class="eye" cx="243" cy="240" r="1.9" fill="#FFCC00"/><circle class="eye" cx="253" cy="240" r="1.9" fill="#FFCC00"/></g>' +
+        '<g class="shopcat" transform="translate(218 194) scale(1.62)"><path d="M8 42c-3-11 1-19 6-23l-1.5-9 5.5 5c1.8-.6 3.8-.6 5.6 0l5.5-5-1.5 9c5 4 9 12 6 23z" fill="#050506" stroke="#FFF2D6" stroke-opacity=".35" stroke-width=".8"/><path d="M33.5 41c6 .6 9-3 8-8" fill="none" stroke="#050506" stroke-width="3.2" stroke-linecap="round"/>' +
+        '<path d="M14.5 29.5c4 2 8.5 2 12.5 0" stroke="#FFCC00" stroke-width="1.8" fill="none" stroke-linecap="round"/><rect x="19.2" y="30.8" width="3.2" height="4" rx=".6" fill="#fff"/>' +
+        '<circle class="eye" cx="17.6" cy="22" r="1.5" fill="#FFCC00"/><circle class="eye" cx="23.6" cy="22" r="1.5" fill="#FFCC00"/></g>' +
         '<rect x="360" y="104" width="120" height="180" rx="4" fill="url(#gl)" stroke="#2c2c30" stroke-width="3"/><rect class="lit" x="360" y="104" width="120" height="180" rx="4" fill="url(#warm)" opacity=".6"/><path d="M372 196v22" stroke="#C69C6E" stroke-width="4" stroke-linecap="round"/>' +
         '<rect x="410" y="86" width="22" height="12" rx="2" fill="#F4F4F1"/><text x="421" y="95" text-anchor="middle" font-size="8" font-weight="700" fill="#0a0a0a" font-family="Montserrat Variable,Montserrat,sans-serif">47</text>' +
         '<rect class="plate" x="392" y="128" width="56" height="20" rx="3" fill="#FFCC00"/><text class="plate-t" x="420" y="142" text-anchor="middle" font-size="9" font-weight="700" fill="#000" font-family="Montserrat Variable,Montserrat,sans-serif">OPEN</text><text class="plate-c" x="420" y="142" text-anchor="middle" font-size="8" font-weight="700" fill="#97968F" font-family="Montserrat Variable,Montserrat,sans-serif">CLOSED</text>' +
@@ -427,6 +428,7 @@ var BS = (function () {
     function contacts() {
       return '<section class="sec" id="contacts" aria-labelledby="ct-h"><div class="wrap"><div class="store">' + storefront() +
         '<div class="contact"><h2 id="ct-h">' + T('contacts_title') + '</h2><p class="status" id="status"><i aria-hidden="true"></i><span>' + T('hours') + '</span></p><address>' + T('address') + '</address>' +
+        '<ul class="perks"><li>' + esc(nb(warrantyText())) + '</li><li>' + T('trust_delivery2') + '</li><li>' + T('trust_range') + '</li></ul>' +
         '<div class="links"><a class="btn" href="https://t.me/' + TG + '" target="_blank" rel="noopener">' + T('btn_tg_write') + '</a>' +
         '<a class="btn ghost" href="https://www.google.com/maps/search/?api=1&amp;query=%D0%9C%D0%B0%D1%80%D1%96%D1%83%D0%BF%D0%BE%D0%BB%D1%8C%D1%81%D1%8C%D0%BA%D0%B0+47+%D0%9C%D0%B8%D0%BA%D0%BE%D0%BB%D0%B0%D1%97%D0%B2" target="_blank" rel="noopener">' + T('btn_route') + '</a></div></div></div></div></section>';
     }
@@ -475,7 +477,7 @@ var BS = (function () {
     return {
       t: t, T: T, nb: nb, esc: esc, money: money, uah: uah, fresh: fresh, fmtDate: fmtDate, rateLabel: rateLabel, slug: slug, href: href, tint: tint,
       tag: tag, card: card, home: home, product: product, repair: repair, gridHTML: gridHTML, filtered: filtered, seo: seo, serp: serp, wantText: wantText,
-      tgLink: tgLink, bySlug: bySlug, perch: perch, finder: finder, finderResults: finderResults, budgetRange: budgetRange, pick: pick, inStock: inStock, footer: footer, header: header, img: img, genOf: genOf, cfg: C
+      tgLink: tgLink, bySlug: bySlug, perch: perch, CAT_MARK: CAT_MARK, finder: finder, finderResults: finderResults, budgetRange: budgetRange, pick: pick, inStock: inStock, footer: footer, header: header, img: img, genOf: genOf, cfg: C
     };
   }
   return { make: make, esc: esc, TINT: TINT };

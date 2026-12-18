@@ -138,14 +138,16 @@ for (let i = 1; i <= FUR_N; i++) {
       varying vec3 vN; varying vec3 vW; varying vec3 vP;
       float h(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
       void main(){
-        float n = h(floor(vP * 290.0));
-        if (n < uK * 0.98 + 0.06) discard;
+        float n = h(floor(vP * 290.0)) * 0.62 + h(floor(vP * 95.0)) * 0.38;
+        float len = 0.55 + 0.45 * h(floor(vP * 290.0) + 7.0);
+        if (n < uK * 0.98 + 0.06 || uK > len) discard;
         vec3 N = normalize(vN), V = normalize(cameraPosition - vW);
         float rim = pow(1.0 - max(dot(N, V), 0.0), 2.4);
         float dif = max(dot(N, uKey), 0.0);
         float back = max(dot(N, uBack), 0.0) + 0.7 * max(dot(N, uBack2), 0.0);
         vec3 col = vec3(0.006) + vec3(0.016) * dif + uRim * (0.05 * rim + 0.20 * back * rim) + vec3(0.02) * uLight * dif;
         col *= mix(0.35, 1.15, uK);
+        col += vec3(0.018, 0.010, 0.004) * uK * uK * (0.4 + rim);
         gl_FragColor = vec4(pow(col, vec3(1.0 / 2.2)), 1.0);
       }`
   }));
@@ -222,18 +224,20 @@ export function createCat(canvas, buf, meta, opts = {}) {
   for (const [x, y, z] of [[-0.052, 0.776, 0.142], [0.052, 0.776, 0.142]]) {
     const g = new Group(); g.position.set(x, y - 0.655, z - 0.055 + 0.004); g.scale.setScalar(1.04);
     const e = new Mesh(eyeGeo, eyeMat); e.rotation.set(0.04, Math.sign(x) * 0.16, 0); g.add(e); head.add(g);
+    const liner = new Mesh(new TorusGeometry(0.0345, 0.0042, 10, 40), new MeshPhysicalMaterial({ color: 0x050505, roughness: 0.35, clearcoat: 0.6 }));
+    liner.rotation.set(0, Math.sign(x) * 0.16, 0); liner.position.z = 0.004; liner.scale.set(1.05, 0.92, 1); g.add(liner);
     eyes.push({ g, e, baseY: Math.sign(x) * 0.16 });
   }
   const nose = new Mesh(new SphereGeometry(1, 20, 14), new MeshPhysicalMaterial({ color: 0x1d1a1a, roughness: 0.32, clearcoat: 0.6 }));
   nose.scale.set(0.0165, 0.0105, 0.012); nose.position.set(0, 0.753 - 0.655, 0.185 - 0.055); nose.rotation.x = 0.35; head.add(nose);
   /* вуса */
   const whMat = new MeshStandardMaterial({ color: 0xdcd8d0, roughness: 0.5, transparent: true, opacity: 0.8 });
-  for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) {
+  for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) {
     const s = new Vector3(sx * 0.047, 0.733 - i * 0.008 - 0.655, 0.17 - i * 0.004 - 0.055);
-    const dir = new Vector3(sx * 1, -0.12 - i * 0.14, 0.32 - i * 0.12).normalize();
-    const L = 0.17 + (1 - Math.abs(i - 1)) * 0.02;
+    const dir = new Vector3(sx * 1, -0.06 - i * 0.11, 0.34 - i * 0.1).normalize();
+    const L = 0.19 + (i === 1 || i === 2 ? 0.03 : 0);
     const pts = [0, 0.33, 0.66, 1].map(k => s.clone().addScaledVector(dir, L * k).add(new Vector3(0, -k * k * 0.03, 0)));
-    const w = new Mesh(new TubeGeometry(new CatmullRomCurve3(pts), 8, 0.0011, 4), whMat); head.add(w);
+    const w = new Mesh(new TubeGeometry(new CatmullRomCurve3(pts), 8, 0.0008, 4), whMat); head.add(w);
   }
   for (const sx of [-1, 1]) {
     const s = new Vector3(sx * 0.055, 0.815 - 0.655, 0.13 - 0.055);

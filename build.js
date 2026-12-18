@@ -34,12 +34,14 @@ function fontCss(inline) {
 }
 const safe = o => JSON.stringify(o).replace(/</g, '\\u003c');
 
+const SHOT_FILES = ['st-sako.webp', 'st-marstek.webp', 'dy-airwrap.webp'].filter(f => fs.existsSync(path.join(IMG_DIR, f)));
+function SHOTS(mode) { const o = {}; SHOT_FILES.forEach(f => { o[f] = mode === 'site' ? BASE + 'img/' + f : 'data:image/webp;base64,' + fs.readFileSync(path.join(IMG_DIR, f)).toString('base64'); }); return o; }
 function renderer(mode, extra) {
   return BS.make(Object.assign({
     lang: 'uk', rate: units.rate.usd_uah, rateDefault: units.rate.usd_uah,
     rateLabels: { uk: units.rate.label_uk, ru: units.rate.label_ru, en: units.rate.label_en },
     today: units.today, fresh_days: units.fresh_days, i18n, units: units.units, sold: recentSold, repair, syncedAt: units.synced_at,
-    mode, base: mode === 'site' ? BASE : '', siteUrl: SITE_URL, warrantyDays: units.warranty_days
+    mode, base: mode === 'site' ? BASE : '', siteUrl: SITE_URL, warrantyDays: units.warranty_days, catPng: mode === 'site' ? BASE + 'assets/cat.png' : null, shots: SHOTS(mode)
   }, extra || {}));
 }
 
@@ -67,7 +69,7 @@ function page({ mode, R, u, css, scripts, page, extraData }) {
   const url = u ? SITE_URL + 'iphone/' + R.slug(u) + '/' : SITE_URL;
   const og = u && fs.existsSync(path.join(ROOT, 'og', R.slug(u) + '.jpg')) ? SITE_URL + 'og/' + R.slug(u) + '.jpg' : SITE_URL + 'og.jpg';
   const body = mode === 'demo' ? '' : (u ? R.product(u) : R.home());
-  const data = Object.assign({ mode, base: mode === 'site' ? BASE : '', siteUrl: SITE_URL, page, units: units.units, repair, i18n, rate: units.rate, today: units.today, fresh_days: units.fresh_days, warranty_days: units.warranty_days, synced_at: units.synced_at, catMeta: CAT_META, catPng: mode === 'site' ? BASE + 'assets/cat.png' : null }, extraData || {});
+  const data = Object.assign({ mode, base: mode === 'site' ? BASE : '', siteUrl: SITE_URL, page, units: units.units, repair, i18n, rate: units.rate, today: units.today, fresh_days: units.fresh_days, warranty_days: units.warranty_days, synced_at: units.synced_at, catMeta: CAT_META, catPng: mode === 'site' ? BASE + 'assets/cat.png' : null, shots: SHOTS(mode) }, extraData || {});
   const esc = BS.esc;
   const fav = mode === 'site' ? BASE + 'favicon.svg' : 'data:image/svg+xml;base64,' + Buffer.from(FAVICON).toString('base64');
   return `<!DOCTYPE html>
@@ -111,6 +113,7 @@ function main() {
   for (const d of ['assets', 'fonts', 'img', 'og', 'iphone']) fs.mkdirSync(path.join(SITE, d), { recursive: true });
   fs.mkdirSync(DIST, { recursive: true });
   FONTS.forEach(([f]) => fs.copyFileSync(path.join(FONT_DIR, f), path.join(SITE, 'fonts', f)));
+  SHOT_FILES.forEach(f => fs.copyFileSync(path.join(IMG_DIR, f), path.join(SITE, 'img', f)));
   units.units.forEach(u => { if (!u.noimg) fs.copyFileSync(path.join(IMG_DIR, 'u-' + u.post + '.webp'), path.join(SITE, 'img', 'u-' + u.post + '.webp')); });
   const ogDir = path.join(ROOT, 'og');
   if (fs.existsSync(ogDir)) fs.readdirSync(ogDir).filter(f => !f.startsWith('demo-')).forEach(f => fs.copyFileSync(path.join(ogDir, f), path.join(SITE, f === 'og.jpg' ? f : 'og/' + f)));
@@ -122,7 +125,7 @@ function main() {
   fs.copyFileSync(path.join(ROOT, 'cat', 'cat3d.bundle.js'), path.join(SITE, 'assets', 'cat3d.js'));
   fs.copyFileSync(path.join(ROOT, 'cat', 'cat.bin'), path.join(SITE, 'assets', 'cat.bin'));
   if (fs.existsSync(path.join(ROOT, 'cat', 'cat.png'))) fs.copyFileSync(path.join(ROOT, 'cat', 'cat.png'), path.join(SITE, 'assets', 'cat.png'));
-  const siteCss = `<link rel="preload" href="${BASE}fonts/${FONTS[0][0]}" as="font" type="font/woff2" crossorigin>\n<link rel="stylesheet" href="${BASE}assets/style.css">`;
+  const siteCss = `<link rel="preload" href="${BASE}fonts/${FONTS[0][0]}" as="font" type="font/woff2" crossorigin>\n<link rel="stylesheet" href="${BASE}assets/style.css">\n<link rel="preload" href="${BASE}assets/cat.png" as="image">\n<link rel="preload" href="${BASE}assets/cat3d.js" as="script">\n<link rel="preload" href="${BASE}assets/cat.bin" as="fetch" crossorigin>`;
   const siteJs = ['parser.js', 'core.js', 'client.js'].map(f => `<script src="${BASE}assets/${f}"></script>`).join('\n');
   const R = renderer('site');
   fs.writeFileSync(path.join(SITE, 'index.html'), page({ mode: 'site', R, css: siteCss, scripts: siteJs, page: { type: 'home' } }));

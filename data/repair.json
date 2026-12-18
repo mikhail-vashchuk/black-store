@@ -1,42 +1,472 @@
 {
-  "_source": "Хайлайт «Ремонт🛠» в Instagram @black_store_mk, сторіс 6–10 тижнів тому (жовтень–листопад 2026). Ціни в гривнях як у сторіс.",
-  "_verify": ["Батарея iPhone 11 = 2800 грн виглядає як описка (сусідні 11 Pro 1500, 11 Pro Max 1600) — показуємо як є, але це питання до Армена.", "Серії 17 у прайсі немає — показуємо «Ціну уточнюй»."],
-  "models": ["SE 2020", "SE 2022", "7", "7 Plus", "8", "8 Plus", "X", "XR", "XS", "XS Max", "11", "11 Pro", "11 Pro Max", "12 mini", "12", "12 Pro", "12 Pro Max", "13 mini", "13", "13 Pro", "13 Pro Max", "14", "14 Plus", "14 Pro", "14 Pro Max", "15", "15 Plus", "15 Pro", "15 Pro Max", "16", "16 Plus", "16 Pro", "16 Pro Max", "17", "17 Air", "17 Pro", "17 Pro Max"],
-  "services": {
-    "battery": {
-      "SE 2020": {"no_notice": 900}, "SE 2022": {"no_notice": 1200}, "7": {"no_notice": 800}, "7 Plus": {"no_notice": 900}, "8": {"no_notice": 800}, "8 Plus": {"no_notice": 900}, "X": {"no_notice": 1200},
-      "XR": {"notice": 1200}, "XS": {"notice": 1300}, "XS Max": {"notice": 1400}, "11": {"notice": 2800}, "11 Pro": {"notice": 1500}, "11 Pro Max": {"notice": 1600},
-      "12 mini": {"notice": 1600, "paired": 2000}, "12": {"notice": 1600, "paired": 2200}, "12 Pro": {"notice": 1600, "paired": 2200}, "12 Pro Max": {"notice": 1600, "paired": 2400},
-      "13 mini": {"notice": 1800, "paired": 2200}, "13": {"notice": 1800, "paired": 2300}, "13 Pro": {"notice": 1800, "paired": 2400}, "13 Pro Max": {"notice": 1800, "paired": 2600},
-      "14": {"notice": 1800, "paired": 2600}, "14 Plus": {"notice": 1800, "paired": 2700}, "14 Pro": {"notice": 2200, "paired": 2900}, "14 Pro Max": {"notice": 2200, "paired": 3000},
-      "15": {"paired": 3000}, "15 Plus": {"paired": 3000}, "15 Pro": {"paired": 3500}, "15 Pro Max": {"paired": 3500},
-      "16": {"paired": 3000}, "16 Plus": {"paired": 3200}, "16 Pro": {"paired": 3800}, "16 Pro Max": {"paired": 3900}
-    },
-    "display": {
-      "SE 2020": {"notice": 1800}, "SE 2022": {"notice": 2200}, "7": {"notice": 1500}, "7 Plus": {"notice": 1900}, "8": {"notice": 1700}, "8 Plus": {"notice": 1900}, "X": {"notice": 3200}, "XR": {"notice": 2500},
-      "XS": {"notice": 3500, "no_notice": 4000}, "XS Max": {"notice": 3800, "no_notice": 4300}, "11": {"notice": 2800, "no_notice": 3100}, "11 Pro": {"notice": 3900, "no_notice": 4400}, "11 Pro Max": {"notice": 4800, "no_notice": 5300},
-      "12 mini": {"notice": 4500, "no_notice": 5100}, "12": {"notice": 4400, "no_notice": 5000}, "12 Pro": {"notice": 4900, "no_notice": 5500}, "12 Pro Max": {"notice": 7500, "no_notice": 9000},
-      "13 mini": {"notice": 7200, "no_notice": 8700}, "13": {"notice": 5700, "no_notice": 7200}, "13 Pro": {"notice": 7500, "no_notice": 9000}, "13 Pro Max": {"notice": 8700, "no_notice": 10200},
-      "14": {"notice": 6200, "no_notice": 8200}, "14 Plus": {"notice": 9500, "no_notice": 11500}, "14 Pro": {"notice": 11900, "no_notice": 14400}, "14 Pro Max": {"notice": 12500, "no_notice": 15000},
-      "15": {"notice": 9900, "no_notice": 11900}, "15 Plus": {"notice": 9700, "no_notice": 11700}, "15 Pro": {"notice": 13900, "no_notice": 16400}, "15 Pro Max": {"notice": 15800, "no_notice": 18300},
-      "16": {"notice": 10900, "no_notice": 12900}, "16 Plus": {"notice": 9900, "no_notice": 11900}, "16 Pro": {"notice": 14900, "no_notice": 17400}, "16 Pro Max": {"notice": 17500, "no_notice": 20000}
-    },
-    "back": {
-      "X": {"single": 1500}, "XR": {"single": 1500}, "XS": {"single": 1500}, "XS Max": {"single": 1800}, "11": {"single": 2000}, "11 Pro": {"single": 2000}, "11 Pro Max": {"single": 2200},
-      "12 mini": {"single": 2500}, "12": {"single": 2500}, "12 Pro": {"single": 2500}, "12 Pro Max": {"single": 2800},
-      "13 mini": {"single": 2500}, "13": {"single": 2800}, "13 Pro": {"single": 2800}, "13 Pro Max": {"single": 2800},
-      "14": {"single": 2600}, "14 Plus": {"single": 2600}, "14 Pro": {"single": 3000}, "14 Pro Max": {"single": 3000},
-      "15": {"single": 2500}, "15 Plus": {"single": 2600}, "15 Pro": {"single": 2900}, "15 Pro Max": {"single": 2900},
-      "16": {"single": 2900}, "16 Plus": {"single": 2900}, "16 Pro": {"single": 3200}, "16 Pro Max": {"single": 3200}
-    },
-    "housing": {
-      "SE 2020": {"single": 2000}, "SE 2022": {"single": 2500}, "7": {"single": 1800}, "7 Plus": {"single": 1800}, "8": {"single": 1800}, "8 Plus": {"single": 1800}, "X": {"single": 2500}, "XR": {"single": 2500},
-      "XS": {"single": 2900}, "XS Max": {"single": 2900}, "11": {"single": 2900}, "11 Pro": {"single": 3200}, "11 Pro Max": {"single": 3300},
-      "12 mini": {"single": 2900}, "12": {"single": 3200}, "12 Pro": {"single": 3900}, "12 Pro Max": {"single": 4200},
-      "13 mini": {"single": 3500}, "13": {"single": 3500}, "13 Pro": {"single": 5300}, "13 Pro Max": {"single": 5550},
-      "14": {"single": 3200}, "14 Plus": {"single": 3200}, "14 Pro": {"single": 5900}, "14 Pro Max": {"single": 6300},
-      "15": {"single": 3500}, "15 Plus": {"single": 3500}, "15 Pro": {"single": 4900}, "15 Pro Max": {"single": 4900},
-      "16": {"single": 5000}, "16 Plus": {"single": 5000}, "16 Pro": {"single": 5500}, "16 Pro Max": {"single": 5500}
-    }
+ "_source": "Хайлайт «Ремонт🛠» в Instagram @black_store_mk (жовтень–листопад 2026). Звірено вдруге 18.12.2026: 126 цін, розбіжностей нема.",
+ "_verify": [
+  "Батарея iPhone 11 = 2800 грн так і стоїть у сторіс (сусідні 11 Pro 1500, 11 Pro Max 1600) — спитати Армена, чи це не описка.",
+  "Серії 17 у прайсі немає (хоча в сторіс «з прив'язкою від 12 до 17 серії») — на сайті «Ціну уточнюй».",
+  "Гарантія на батарею зі сторіс: 3–6 місяців залежно від моделі."
+ ],
+ "models": [
+  "SE 2020",
+  "SE 2022",
+  "7",
+  "7 Plus",
+  "8",
+  "8 Plus",
+  "X",
+  "XR",
+  "XS",
+  "XS Max",
+  "11",
+  "11 Pro",
+  "11 Pro Max",
+  "12 mini",
+  "12",
+  "12 Pro",
+  "12 Pro Max",
+  "13 mini",
+  "13",
+  "13 Pro",
+  "13 Pro Max",
+  "14",
+  "14 Plus",
+  "14 Pro",
+  "14 Pro Max",
+  "15",
+  "15 Plus",
+  "15 Pro",
+  "15 Pro Max",
+  "16",
+  "16 Plus",
+  "16 Pro",
+  "16 Pro Max",
+  "17",
+  "17 Air",
+  "17 Pro",
+  "17 Pro Max"
+ ],
+ "services": {
+  "battery": {
+   "SE 2020": {
+    "no_notice": 900
+   },
+   "SE 2022": {
+    "no_notice": 1200
+   },
+   "7": {
+    "no_notice": 800
+   },
+   "7 Plus": {
+    "no_notice": 900
+   },
+   "8": {
+    "no_notice": 800
+   },
+   "8 Plus": {
+    "no_notice": 900
+   },
+   "X": {
+    "no_notice": 1200
+   },
+   "XR": {
+    "notice": 1200
+   },
+   "XS": {
+    "notice": 1300
+   },
+   "XS Max": {
+    "notice": 1400
+   },
+   "11": {
+    "notice": 2800
+   },
+   "11 Pro": {
+    "notice": 1500
+   },
+   "11 Pro Max": {
+    "notice": 1600
+   },
+   "12 mini": {
+    "notice": 1600,
+    "paired": 2000
+   },
+   "12": {
+    "notice": 1600,
+    "paired": 2200
+   },
+   "12 Pro": {
+    "notice": 1600,
+    "paired": 2200
+   },
+   "12 Pro Max": {
+    "notice": 1600,
+    "paired": 2400
+   },
+   "13 mini": {
+    "notice": 1800,
+    "paired": 2200
+   },
+   "13": {
+    "notice": 1800,
+    "paired": 2300
+   },
+   "13 Pro": {
+    "notice": 1800,
+    "paired": 2400
+   },
+   "13 Pro Max": {
+    "notice": 1800,
+    "paired": 2600
+   },
+   "14": {
+    "notice": 1800,
+    "paired": 2600
+   },
+   "14 Plus": {
+    "notice": 1800,
+    "paired": 2700
+   },
+   "14 Pro": {
+    "notice": 2200,
+    "paired": 2900
+   },
+   "14 Pro Max": {
+    "notice": 2200,
+    "paired": 3000
+   },
+   "15": {
+    "paired": 3000
+   },
+   "15 Plus": {
+    "paired": 3000
+   },
+   "15 Pro": {
+    "paired": 3500
+   },
+   "15 Pro Max": {
+    "paired": 3500
+   },
+   "16": {
+    "paired": 3000
+   },
+   "16 Plus": {
+    "paired": 3200
+   },
+   "16 Pro": {
+    "paired": 3800
+   },
+   "16 Pro Max": {
+    "paired": 3900
+   }
+  },
+  "display": {
+   "SE 2020": {
+    "notice": 1800
+   },
+   "SE 2022": {
+    "notice": 2200
+   },
+   "7": {
+    "notice": 1500
+   },
+   "7 Plus": {
+    "notice": 1900
+   },
+   "8": {
+    "notice": 1700
+   },
+   "8 Plus": {
+    "notice": 1900
+   },
+   "X": {
+    "notice": 3200
+   },
+   "XR": {
+    "notice": 2500
+   },
+   "XS": {
+    "notice": 3500,
+    "no_notice": 4000
+   },
+   "XS Max": {
+    "notice": 3800,
+    "no_notice": 4300
+   },
+   "11": {
+    "notice": 2800,
+    "no_notice": 3100
+   },
+   "11 Pro": {
+    "notice": 3900,
+    "no_notice": 4400
+   },
+   "11 Pro Max": {
+    "notice": 4800,
+    "no_notice": 5300
+   },
+   "12 mini": {
+    "notice": 4500,
+    "no_notice": 5100
+   },
+   "12": {
+    "notice": 4400,
+    "no_notice": 5000
+   },
+   "12 Pro": {
+    "notice": 4900,
+    "no_notice": 5500
+   },
+   "12 Pro Max": {
+    "notice": 7500,
+    "no_notice": 9000
+   },
+   "13 mini": {
+    "notice": 7200,
+    "no_notice": 8700
+   },
+   "13": {
+    "notice": 5700,
+    "no_notice": 7200
+   },
+   "13 Pro": {
+    "notice": 7500,
+    "no_notice": 9000
+   },
+   "13 Pro Max": {
+    "notice": 8700,
+    "no_notice": 10200
+   },
+   "14": {
+    "notice": 6200,
+    "no_notice": 8200
+   },
+   "14 Plus": {
+    "notice": 9500,
+    "no_notice": 11500
+   },
+   "14 Pro": {
+    "notice": 11900,
+    "no_notice": 14400
+   },
+   "14 Pro Max": {
+    "notice": 12500,
+    "no_notice": 15000
+   },
+   "15": {
+    "notice": 9900,
+    "no_notice": 11900
+   },
+   "15 Plus": {
+    "notice": 9700,
+    "no_notice": 11700
+   },
+   "15 Pro": {
+    "notice": 13900,
+    "no_notice": 16400
+   },
+   "15 Pro Max": {
+    "notice": 15800,
+    "no_notice": 18300
+   },
+   "16": {
+    "notice": 10900,
+    "no_notice": 12900
+   },
+   "16 Plus": {
+    "notice": 9900,
+    "no_notice": 11900
+   },
+   "16 Pro": {
+    "notice": 14900,
+    "no_notice": 17400
+   },
+   "16 Pro Max": {
+    "notice": 17500,
+    "no_notice": 20000
+   }
+  },
+  "back": {
+   "X": {
+    "single": 1500
+   },
+   "XR": {
+    "single": 1500
+   },
+   "XS": {
+    "single": 1500
+   },
+   "XS Max": {
+    "single": 1800
+   },
+   "11": {
+    "single": 2000
+   },
+   "11 Pro": {
+    "single": 2000
+   },
+   "11 Pro Max": {
+    "single": 2200
+   },
+   "12 mini": {
+    "single": 2500
+   },
+   "12": {
+    "single": 2500
+   },
+   "12 Pro": {
+    "single": 2500
+   },
+   "12 Pro Max": {
+    "single": 2800
+   },
+   "13 mini": {
+    "single": 2500
+   },
+   "13": {
+    "single": 2800
+   },
+   "13 Pro": {
+    "single": 2800
+   },
+   "13 Pro Max": {
+    "single": 2800
+   },
+   "14": {
+    "single": 2600
+   },
+   "14 Plus": {
+    "single": 2600
+   },
+   "14 Pro": {
+    "single": 3000
+   },
+   "14 Pro Max": {
+    "single": 3000
+   },
+   "15": {
+    "single": 2500
+   },
+   "15 Plus": {
+    "single": 2600
+   },
+   "15 Pro": {
+    "single": 2900
+   },
+   "15 Pro Max": {
+    "single": 2900
+   },
+   "16": {
+    "single": 2900
+   },
+   "16 Plus": {
+    "single": 2900
+   },
+   "16 Pro": {
+    "single": 3200
+   },
+   "16 Pro Max": {
+    "single": 3200
+   }
+  },
+  "housing": {
+   "SE 2020": {
+    "single": 2000
+   },
+   "SE 2022": {
+    "single": 2500
+   },
+   "7": {
+    "single": 1800
+   },
+   "7 Plus": {
+    "single": 1800
+   },
+   "8": {
+    "single": 1800
+   },
+   "8 Plus": {
+    "single": 1800
+   },
+   "X": {
+    "single": 2500
+   },
+   "XR": {
+    "single": 2500
+   },
+   "XS": {
+    "single": 2900
+   },
+   "XS Max": {
+    "single": 2900
+   },
+   "11": {
+    "single": 2900
+   },
+   "11 Pro": {
+    "single": 3200
+   },
+   "11 Pro Max": {
+    "single": 3300
+   },
+   "12 mini": {
+    "single": 2900
+   },
+   "12": {
+    "single": 3200
+   },
+   "12 Pro": {
+    "single": 3900
+   },
+   "12 Pro Max": {
+    "single": 4200
+   },
+   "13 mini": {
+    "single": 3500
+   },
+   "13": {
+    "single": 3500
+   },
+   "13 Pro": {
+    "single": 5300
+   },
+   "13 Pro Max": {
+    "single": 5550
+   },
+   "14": {
+    "single": 3200
+   },
+   "14 Plus": {
+    "single": 3200
+   },
+   "14 Pro": {
+    "single": 5900
+   },
+   "14 Pro Max": {
+    "single": 6300
+   },
+   "15": {
+    "single": 3500
+   },
+   "15 Plus": {
+    "single": 3500
+   },
+   "15 Pro": {
+    "single": 4900
+   },
+   "15 Pro Max": {
+    "single": 4900
+   },
+   "16": {
+    "single": 5000
+   },
+   "16 Plus": {
+    "single": 5000
+   },
+   "16 Pro": {
+    "single": 5500
+   },
+   "16 Pro Max": {
+    "single": 5500
+   }
   }
+ }
 }

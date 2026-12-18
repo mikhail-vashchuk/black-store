@@ -495,10 +495,79 @@ html[data-theme="light"] .f-why span{background:color-mix(in srgb,#FFCC00 40%,tr
 .store-ill .plate-t{display:none}
 .store.open .store-ill .lit{opacity:1}
 .store.open .store-ill .night{opacity:0}
-.store.open .store-ill .shopcat .eye{opacity:0}
+.store.open .store-ill .shopcat .eye{opacity:.9}
+.store-ill .shopcat .eye{transform-box:fill-box;transform-origin:50% 50%;animation:shopBlink 5.5s infinite}
+@keyframes shopBlink{0%,92%,100%{transform:none}95%{transform:scaleY(.1)}}
+@media (prefers-reduced-motion:reduce){.store-ill .shopcat .eye{animation:none}}
 .store.open .store-ill .plate{fill:#FFCC00}
 .store.open .store-ill .plate-t{display:inline}
 .store.open .store-ill .plate-c{display:none}
 .store-ill .led{filter:drop-shadow(0 0 3px rgba(255,240,210,.9))}
 .store .contact h2{font-size:clamp(26px,6vw,42px);line-height:1.06;letter-spacing:-.025em;font-weight:730;margin:0}
 @media (min-width:900px){.store{grid-template-columns:1.15fr 1fr;gap:48px}}
+
+/* =================== v5: кіт одразу, бренд, без повторів =================== */
+/* кіт сидить у полиці підбору: спершу картинка (миттєво), потім живий 3D */
+.cat-box{--cs:176px;position:absolute;width:var(--cs);height:var(--cs);left:calc(50% - var(--cs) / 2);bottom:calc((.8895 - 1) * var(--cs));cursor:pointer;-webkit-tap-highlight-color:transparent;transform-origin:50% 88.95%;animation:catIn .9s .15s cubic-bezier(.3,.7,.2,1) both}
+.cat-box.nohop{animation:none}
+.cat-box .cat-pre,.cat-box .cat-cv{position:absolute;inset:0;width:100%;height:100%;display:block;transition:opacity .45s ease}
+.cat-box .cat-cv{opacity:0}
+.cat-box.live .cat-cv{opacity:1}
+.cat-box.live .cat-pre{opacity:0}
+@keyframes catIn{
+  0%{opacity:0;transform:translate(-46px,-120px) rotate(-14deg) scale(.82)}
+  12%{opacity:1}
+  46%{transform:translate(-6px,-12px) rotate(4deg) scale(1)}
+  56%{transform:translate(0,0) scale(1.12,.84)}
+  70%{transform:translate(0,-10px) scale(.96,1.05)}
+  84%{transform:translate(0,0) scale(1.03,.97)}
+  100%{opacity:1;transform:none}
+}
+.perch-finder>.ledge{animation:ledgeHit .9s .15s both}
+@keyframes ledgeHit{0%,52%{transform:none}58%{transform:translateY(3px)}72%{transform:translateY(-1px)}84%,100%{transform:none}}
+@media (min-width:900px){.cat-box{--cs:292px}}
+@media (prefers-reduced-motion:reduce){.cat-box,.perch-finder>.ledge{animation:none}}
+
+/* знак бренду: кіт на рамці логотипа */
+.cat-mark{display:block;color:var(--text)}
+.logo-box svg.cat-mark{position:absolute;inset:auto -27px -1px auto;width:20px;height:22px;overflow:visible;transform-origin:50% 100%}
+.logo:hover .logo-box .cat-mark{animation:peek .6s cubic-bezier(.3,.7,.2,1)}
+@keyframes peek{40%{transform:translateY(-3px) scale(1.04,.96)}70%{transform:translateY(0) scale(.98,1.03)}}
+.logo.draw .logo-box .cat-mark{opacity:0;animation:markIn .6s 1.1s cubic-bezier(.3,.7,.2,1) forwards}
+@keyframes markIn{0%{opacity:0;transform:translateY(8px) scale(.8)}60%{opacity:1;transform:translateY(-2px) scale(1.06,.94)}100%{opacity:1;transform:none}}
+
+/* підбір: обмін пояснює сам себе */
+.f-trade{display:grid;gap:10px;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--bg);transition:border-color .25s}
+.f-trade.on{border-color:#FFCC00}
+html[data-theme="light"] .f-trade.on{border-color:#0B0B0B}
+.f-trade .tg{align-items:flex-start}
+.f-trade .tg>span{display:grid;gap:3px}
+.f-trade .tg b{font-weight:650;font-size:14px}
+.f-trade .tg small{font-weight:500;font-size:12.5px;line-height:1.35;color:var(--muted)}
+.f-tm{display:grid;gap:6px;font-size:12.5px;font-weight:600;color:var(--muted);animation:fade .3s ease}
+.f-tm[hidden]{display:none}
+#fTradeModel{width:100%;color:var(--text)}
+
+/* техніка з фото з постів магазину */
+.tile.photo-tile{padding-right:20px;gap:8px}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.shots.one{grid-template-columns:1fr}
+.shot{margin:0;display:grid;gap:6px;align-content:start}
+.shot img{width:100%;height:auto;aspect-ratio:8/7;object-fit:contain;border-radius:12px;background:#000;display:block}
+.shots.one .shot img{aspect-ratio:auto;max-height:300px;object-fit:contain}
+.shot figcaption{display:grid;gap:1px;font-size:12.5px;line-height:1.3;color:var(--muted)}
+.shot figcaption b{color:var(--text);font-size:15px;font-weight:760}
+@media (min-width:700px){.photo-tile{grid-column:span 3!important}}
+.cat-tile .ill{width:92px;height:92px;top:8px;right:8px}
+
+/* контакти: переваги замість окремого рядка */
+.perks{list-style:none;margin:14px 0 4px;padding:0;display:grid;gap:7px}
+.perks li{position:relative;padding-left:22px;font-weight:600;font-size:14px;line-height:1.35}
+.perks li::before{content:"";position:absolute;left:2px;top:.42em;width:10px;height:6px;border-left:2px solid #FFCC00;border-bottom:2px solid #FFCC00;transform:rotate(-45deg)}
+html[data-theme="light"] .perks li::before{border-color:#0B0B0B}
+
+/* підвал: кіт спить біля підпису */
+.ft-brand{display:flex;align-items:center;gap:12px}
+.ft-brand .cat-mark{width:26px;height:28px;flex:none}
+.logo-box:has(.cat-mark){margin-right:28px}
+@media (max-width:379px){.logo-box svg.cat-mark{display:none}.logo-box:has(.cat-mark){margin-right:0}}

@@ -84,7 +84,7 @@
   "more_sako": "SAKO Alpha-ESS, 1000 Вт, 2 кВт·год",
   "more_marstek": "Marstek Venus-E, 5,12 кВт·год",
   "more_dyson_title": "Dyson",
-  "more_dyson_text": "Airwrap, Airstrait та інші моделі, в наявності або під замовлення.",
+  "more_dyson_text": "Стайлери Airwrap і не тільки, колір на вибір: у наявності або під замовлення.",
   "more_order_title": "Привеземо під замовлення",
   "more_order_text": "Техніка Apple, VR, PS5, ігрові ПК, Dyson, камери й аудіо. Доставка по Україні.",
   "more_acc_title": "Аксесуари",
@@ -212,8 +212,8 @@
   "wish_battery": "Свіжа батарея",
   "wish_big": "Великий екран",
   "wish_mem": "256 GB і більше",
-  "find_trade": "Є старий iPhone на обмін",
-  "find_trade_model": "Модель на обмін",
+  "find_trade": "Хочу здати свій iPhone в обмін",
+  "find_trade_model": "Який iPhone у тебе зараз",
   "find_empty": "До {budget} зараз нічого немає. Привеземо під замовлення або підкажемо, що взяти.",
   "find_order": "Знайти під замовлення",
   "msg_find": "Вітаю! Шукаю iPhone до {budget}. Що можете запропонувати?",
@@ -226,7 +226,9 @@
   "why_pro": "Pro-камера",
   "why_value": "Добрий баланс ціни",
   "color_label": "Колір",
-  "store_ill": "Вітрина магазину BLACK STORE на Маріупольській, 47"
+  "store_ill": "Вітрина магазину BLACK STORE на Маріупольській, 47",
+  "find_trade_hint": "Старий телефон іде в рахунок нового: оцінимо його і віднімемо від ціни.",
+  "more_stations_text": "Від компактної до домашньої системи на 5 кВт·год. Ціни з наших постів."
  },
  "ru": {
   "meta_title": "Б/у iPhone в Николаеве | BLACK STORE",
@@ -312,7 +314,7 @@
   "more_sako": "SAKO Alpha-ESS, 1000 Вт, 2 кВт·ч",
   "more_marstek": "Marstek Venus-E, 5,12 кВт·ч",
   "more_dyson_title": "Dyson",
-  "more_dyson_text": "Airwrap, Airstrait и другие модели, в наличии или под заказ.",
+  "more_dyson_text": "Стайлеры Airwrap и не только, цвет на выбор: в наличии или под заказ.",
   "more_order_title": "Привезём под заказ",
   "more_order_text": "Техника Apple, VR, PS5, игровые ПК, Dyson, камеры и аудио. Доставка по Украине.",
   "more_acc_title": "Аксессуары",
@@ -440,8 +442,8 @@
   "wish_battery": "Свежая батарея",
   "wish_big": "Большой экран",
   "wish_mem": "256 GB и больше",
-  "find_trade": "Есть старый iPhone на обмен",
-  "find_trade_model": "Модель на обмен",
+  "find_trade": "Хочу сдать свой iPhone в обмен",
+  "find_trade_model": "Какой iPhone у тебя сейчас",
   "find_empty": "До {budget} сейчас ничего нет. Привезём под заказ или подскажем, что взять.",
   "find_order": "Найти под заказ",
   "msg_find": "Здравствуйте! Ищу iPhone до {budget}. Что можете предложить?",
@@ -454,7 +456,9 @@
   "why_pro": "Pro-камера",
   "why_value": "Хороший баланс цены",
   "color_label": "Цвет",
-  "store_ill": "Витрина магазина BLACK STORE на Мариупольской, 47"
+  "store_ill": "Витрина магазина BLACK STORE на Мариупольской, 47",
+  "find_trade_hint": "Старый телефон идёт в счёт нового: оценим его и вычтем из цены.",
+  "more_stations_text": "От компактной до домашней системы на 5 кВт·ч. Цены из наших постов."
  },
  "en": {
   "meta_title": "Pre-owned iPhones in Mykolaiv | BLACK STORE",
@@ -540,7 +544,7 @@
   "more_sako": "SAKO Alpha-ESS, 1000 W, 2 kWh",
   "more_marstek": "Marstek Venus-E, 5.12 kWh",
   "more_dyson_title": "Dyson",
-  "more_dyson_text": "Airwrap, Airstrait and other models, in stock or to order.",
+  "more_dyson_text": "Airwrap stylers and more, in the colour you want: in stock or to order.",
   "more_order_title": "We’ll bring it to order",
   "more_order_text": "Apple devices, VR, PS5, gaming PCs, Dyson, cameras and audio. Delivery across Ukraine.",
   "more_acc_title": "Accessories",
@@ -668,8 +672,8 @@
   "wish_battery": "Healthy battery",
   "wish_big": "Big screen",
   "wish_mem": "256 GB or more",
-  "find_trade": "I have an iPhone to trade in",
-  "find_trade_model": "Model to trade in",
+  "find_trade": "Trade in my current iPhone",
+  "find_trade_model": "Which iPhone you have now",
   "find_empty": "Nothing under {budget} right now. We can order one in or suggest an option.",
   "find_order": "Find one to order",
   "msg_find": "Hi! I’m looking for an iPhone under {budget}. What can you offer?",
@@ -682,6 +686,8 @@
   "why_pro": "Pro camera",
   "why_value": "Good value",
   "color_label": "Colour",
-  "store_ill": "The BLACK STORE shopfront at 47 Mariupolska St"
+  "store_ill": "The BLACK STORE shopfront at 47 Mariupolska St",
+  "find_trade_hint": "Your old phone goes towards the new one: we value it and take it off the price.",
+  "more_stations_text": "From a compact unit to a 5 kWh home system. Prices from our posts."
  }
 }
