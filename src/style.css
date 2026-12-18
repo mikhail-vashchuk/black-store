@@ -109,47 +109,7 @@ html[data-theme="light"] .i-moon{display:block}
 .ph-art i::before{content:"";position:absolute;left:9%;top:5%;width:38%;aspect-ratio:1;border-radius:24%;background:rgba(0,0,0,.18)}
 
 /* ---------- Перший екран: останнє надходження ---------- */
-.hero{position:relative;padding:18px 0 8px;overflow:hidden}
-.hero::before{content:"";position:absolute;inset:-20% -10% auto;height:120%;background:radial-gradient(60% 50% at 50% 30%,var(--tint),transparent 70%);opacity:var(--glow);pointer-events:none;transition:background .6s}
-.hero-in{position:relative;display:grid;gap:34px}
 .stage{position:relative;display:flex;align-items:flex-end;padding-bottom:11px}
-.hero-ex{display:block;flex:0 0 60%;max-width:330px;text-decoration:none}
-.perch-stage{flex:1 1 auto;height:170px}
-.hero-ex .ex-photo{aspect-ratio:4/5}
-.ex-hero .ex-photo{box-shadow:0 50px 70px -40px rgba(0,0,0,.7)}
-.ex-hero .ex-tag{left:-10px;right:auto;width:min(54vw,232px);bottom:-24px}
-.hero-text{text-align:left}
-.kicker{display:flex;align-items:center;gap:9px;margin:0;font-weight:600;font-size:13.5px;color:var(--muted)}
-.dot{width:7px;height:7px;border-radius:50%;background:var(--dot);flex:none;animation:breathe 2.4s ease-in-out infinite}
-@keyframes breathe{50%{opacity:.3}}
-.hero h1{margin:6px 0 0;font-size:clamp(30px,8.4vw,60px);line-height:1.02;letter-spacing:-.03em;font-weight:740}
-.hero h1 a{text-decoration:none}
-.hero-sub{margin:6px 0 0;color:var(--muted);font-size:15px}
-.hero-price{margin:12px 0 0;font-size:26px;font-weight:720;letter-spacing:-.015em}
-.hero-price s{font-size:15px;color:var(--muted);font-weight:550;margin-right:6px}
-.hero-cta{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
-.hero-cta .btn{flex:1 1 140px}
-@media (min-width:900px){
-  .hero{padding:56px 0 20px}
-  .hero-in{grid-template-columns:minmax(0,600px) 1fr;align-items:center;gap:64px}
-  .hero-ex{flex-basis:380px;max-width:380px}
-  .perch-stage{height:230px;min-width:200px}
-  .ex-hero .ex-tag{width:270px;left:-28px;bottom:-30px}
-  .hero-cta .btn{flex:0 0 auto}
-}
-.rail-wrap{position:relative;margin-top:44px}
-.rail-h{font-size:13.5px;font-weight:650;color:var(--muted);margin:0 0 10px}
-.rail{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:0 var(--pad) 6px;scroll-padding:0 var(--pad);-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--pad),#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--pad),#000 calc(100% - 40px),transparent)}
-.rail::-webkit-scrollbar{display:none}
-@media (min-width:1272px){.rail{padding-left:calc((100vw - 1200px)/2 + var(--pad))}}
-.rail-item{flex:none;width:132px;text-decoration:none;display:grid;gap:7px}
-.rail-ph{position:relative;display:block;aspect-ratio:4/5;border-radius:12px;overflow:hidden;background:var(--photo);transition:transform .3s ease}
-.rail-ph img{width:100%;height:100%;object-fit:cover}
-.rail-ph::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 -40px 40px -30px color-mix(in srgb,var(--tint) 60%,transparent)}
-.rail-item:hover .rail-ph{transform:translateY(-3px)}
-.rail-t{display:grid;font-size:12.5px;line-height:1.3}
-.rail-t b{font-weight:680;font-size:13.5px}
-.rail-t span{color:var(--muted)}
 
 /* ---------- Секції ---------- */
 .sec{padding-top:72px}
@@ -159,24 +119,6 @@ html[data-theme="light"] .i-moon{display:block}
 .lead{color:var(--muted);margin:8px 0 0;max-width:52ch}
 
 /* ---------- Список телефонів ---------- */
-.controls{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-bottom:22px}
-.controls>*{min-width:0}
-.search{position:relative}
-.search input{width:100%;height:48px;border-radius:999px;border:1px solid var(--line);background:var(--surface);padding:0 18px 0 44px;font-size:16px;outline:none;transition:border-color .2s}
-.search input:focus-visible{border-color:var(--line-2)}
-.search input::placeholder{color:var(--muted)}
-.search svg{position:absolute;left:16px;top:50%;width:18px;height:18px;transform:translateY(-50%);color:var(--muted);pointer-events:none}
-.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 calc(var(--pad)*-1);padding:0 var(--pad)}
-.chips::-webkit-scrollbar{display:none}
-.chip{flex:none;height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:none;font-size:13.5px;font-weight:620;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s,border-color .2s}
-.chip .n{color:var(--muted);font-weight:550;margin-left:2px}
-.chip[aria-pressed="true"]{background:var(--text);border-color:var(--text);color:var(--bg)}
-.chip[aria-pressed="true"] .n{color:inherit;opacity:.6}
-.chip:disabled{opacity:.35;cursor:default}
-.sort{margin-left:auto;display:inline-flex;align-items:center;gap:6px;color:var(--muted)}
-.sort svg{width:15px;height:15px}
-@media (max-width:519px){.sort span{display:none}.sort{width:38px;padding:0;justify-content:center}}
-@media (min-width:900px){.controls{grid-template-columns:minmax(260px,400px) 1fr;align-items:center;gap:16px}.chips{margin:0;padding:0}}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 12px}
 @media (min-width:700px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:48px 20px}}
 @media (min-width:1100px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -189,9 +131,6 @@ html[data-theme="light"] .i-moon{display:block}
 .badge.light{background:rgba(255,255,255,.9);color:#000}
 .card.going{filter:grayscale(1) brightness(.7);opacity:.5}
 .card.is-sold{filter:grayscale(1);opacity:.6}
-.empty{padding:30px 0 10px;max-width:46ch}
-.empty h3{margin:0;font-size:20px}
-.empty p{margin:6px 0 14px;color:var(--muted)}
 .sold-wrap{margin-top:48px;border-top:1px solid var(--line);padding-top:20px}
 .sold-wrap h3{margin:0 0 16px;font-size:15px;color:var(--muted)}
 
@@ -360,7 +299,6 @@ html[data-theme="light"] .ledge::after{opacity:.35}
 .perch>.ledge{position:absolute;left:0;right:0;top:100%}
 .sec-head .perch{margin-bottom:-4px}
 @media (min-width:900px){.perch{width:150px;height:132px}}
-.stage .perch-stage>.ledge{display:none}
 
 /* ---------- Кіт ---------- */
 .cat-layer{position:absolute;left:0;top:0;z-index:20;pointer-events:none;will-change:transform}
@@ -408,16 +346,6 @@ html[data-theme="light"] .cat-say{box-shadow:0 10px 26px rgba(0,0,0,.12),0 0 0 1
 }
 
 /* =================== v4: підбір, кольори, ілюстрації, вітрина =================== */
-.finder{position:relative;padding-top:26px;overflow:hidden}
-.finder::before{content:"";position:absolute;right:-20%;top:-10%;width:80%;height:520px;background:radial-gradient(closest-side,rgba(255,226,170,.10),transparent);pointer-events:none}
-html[data-theme="light"] .finder::before{background:radial-gradient(closest-side,rgba(255,204,0,.10),transparent)}
-.f-top{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
-.f-head h1{margin:0;font-size:clamp(32px,8.6vw,64px);line-height:1.02;letter-spacing:-.03em;font-weight:760;max-width:11ch}
-.f-head .lead{margin-top:10px;max-width:40ch}
-.perch-finder{flex:none;width:128px;height:150px}
-.perch-finder>.ledge{left:-6px;right:-6px}
-.f-grid{display:grid;gap:22px;margin-top:22px}
-.f-form{background:var(--surface);border-radius:20px;padding:18px 16px 16px;display:grid;gap:12px}
 .f-lab{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-weight:620;font-size:14px;color:var(--muted)}
 .f-lab output{color:var(--text);font-size:26px;font-weight:760;letter-spacing:-.02em}
 #fBudget{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent;margin:0;cursor:pointer}
@@ -425,8 +353,6 @@ html[data-theme="light"] .finder::before{background:radial-gradient(closest-side
 #fBudget::-moz-range-track{height:6px;border-radius:6px;background:linear-gradient(90deg,var(--text) var(--p,50%),var(--line-2) var(--p,50%))}
 #fBudget::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-11px;border-radius:50%;background:#fff;border:3px solid #FFCC00;box-shadow:0 4px 14px rgba(0,0,0,.35)}
 #fBudget::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid #FFCC00;box-shadow:0 4px 14px rgba(0,0,0,.35)}
-.f-scale{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:-6px}
-.f-lab2{margin:6px 0 0;font-weight:620;font-size:14px;color:var(--muted)}
 .f-wants{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .want-chip{display:flex;align-items:center;gap:9px;min-height:48px;padding:8px 12px;border-radius:14px;border:1px solid var(--line);background:var(--bg);font-weight:620;font-size:13.5px;line-height:1.2;text-align:left;cursor:pointer;transition:border-color .2s,background .2s,color .2s}
 .want-chip svg{width:22px;height:22px;flex:none;color:var(--muted);transition:color .2s}
@@ -440,36 +366,10 @@ html[data-theme="light"] .want-chip[aria-pressed="true"] svg{color:#0B0B0B}
 .tgl input::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .25s var(--spring)}
 .tgl input:checked{background:#FFCC00}
 .tgl input:checked::after{transform:translateX(18px)}
-#fTradeModel{height:38px;border-radius:999px;border:1px solid var(--line);background:var(--bg);padding:0 14px;font-weight:620}
-.f-results{display:grid;gap:10px;align-content:start}
-.f-card{display:grid;grid-template-columns:96px 1fr;gap:14px;background:var(--surface);border-radius:18px;padding:10px;position:relative;overflow:hidden}
-.f-card::before{content:"";position:absolute;inset:0;background:radial-gradient(70% 90% at 0% 0%,color-mix(in srgb,var(--tint) 30%,transparent),transparent 70%);opacity:.6;pointer-events:none}
-.f-card.in{animation:bring .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i) * 80ms)}
+#mTradeModel{height:38px;border-radius:999px;border:1px solid var(--line);background:var(--bg);padding:0 14px;font-weight:620}
 @keyframes bring{from{opacity:0;transform:translateX(28px) scale(.98)}}
-.f-ph{position:relative;display:block;aspect-ratio:4/5;border-radius:12px;overflow:hidden;background:var(--photo)}
-.f-ph img{width:100%;height:100%;object-fit:cover}
-.f-body{position:relative;display:grid;gap:4px;align-content:start;min-width:0}
-.f-why{display:flex;flex-wrap:wrap;gap:5px}
-.f-why span{font-size:11.5px;font-weight:650;padding:3px 8px;border-radius:999px;background:color-mix(in srgb,#FFCC00 18%,transparent);color:var(--text)}
-html[data-theme="light"] .f-why span{background:color-mix(in srgb,#FFCC00 40%,transparent)}
-.f-card h3{margin:2px 0 0;font-size:17px;font-weight:720;letter-spacing:-.01em}
-.f-card h3 a{text-decoration:none}
-.f-meta{margin:0;font-size:12.5px;color:var(--muted)}
-.f-price{margin:2px 0 6px;font-size:19px;font-weight:760}
-.f-price s{font-size:12px;color:var(--muted);font-weight:550;margin-right:4px}
-.f-want{min-height:40px;padding:0 18px;font-size:14px;justify-self:start}
 .f-empty{background:var(--surface);border-radius:18px;padding:18px;display:grid;gap:12px;justify-items:start}
 .f-empty p{margin:0;color:var(--muted)}
-@media (min-width:900px){
-  .finder{padding-top:56px}
-  .perch-finder{width:240px;height:250px;margin-right:12px}
-  .f-grid{grid-template-columns:380px 1fr;gap:24px;align-items:start}
-  .f-results{grid-template-columns:repeat(3,1fr)}
-  .f-card{grid-template-columns:1fr;padding:12px}
-  .f-ph{aspect-ratio:1/1}
-  .f-ph img{object-position:50% 40%}
-  .f-want{width:100%}
-}
 /* кольори в каталозі */
 .swatches{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:-10px calc(var(--pad)*-1) 22px;padding:2px var(--pad)}
 .swatches::-webkit-scrollbar{display:none}
@@ -523,10 +423,10 @@ html[data-theme="light"] .f-why span{background:color-mix(in srgb,#FFCC00 40%,tr
   84%{transform:translate(0,0) scale(1.03,.97)}
   100%{opacity:1;transform:none}
 }
-.perch-finder>.ledge{animation:ledgeHit .9s .15s both}
+.perch-hero>.ledge{animation:ledgeHit .9s .15s both}
 @keyframes ledgeHit{0%,52%{transform:none}58%{transform:translateY(3px)}72%{transform:translateY(-1px)}84%,100%{transform:none}}
 @media (min-width:900px){.cat-box{--cs:292px}}
-@media (prefers-reduced-motion:reduce){.cat-box,.perch-finder>.ledge{animation:none}}
+@media (prefers-reduced-motion:reduce){.cat-box,.perch-hero>.ledge{animation:none}}
 
 /* знак бренду: кіт на рамці логотипа */
 .cat-mark{display:block;color:var(--text)}
@@ -544,9 +444,7 @@ html[data-theme="light"] .f-trade.on{border-color:#0B0B0B}
 .f-trade .tgl>span{display:grid;gap:3px}
 .f-trade .tgl b{font-weight:650;font-size:14px}
 .f-trade .tgl small{font-weight:500;font-size:12.5px;line-height:1.35;color:var(--muted)}
-.f-tm{display:grid;gap:6px;font-size:12.5px;font-weight:600;color:var(--muted);animation:fade .3s ease}
-.f-tm[hidden]{display:none}
-#fTradeModel{width:100%;color:var(--text)}
+#mTradeModel{width:100%;color:var(--text)}
 
 /* техніка з фото з постів магазину */
 .tile.photo-tile{padding-right:20px;gap:8px}
@@ -598,7 +496,7 @@ main section[id]{scroll-margin-top:112px}
 
 /* розділи як окремі «кімнати»: чітка межа й рівний ритм */
 #main>.sec{padding-top:56px;margin-top:56px;border-top:1px solid var(--line)}
-#main>.finder+.sec{border-top:0;margin-top:24px}
+#main>.vitr+.sec{margin-top:0}
 @media (min-width:900px){#main>.sec{padding-top:80px;margin-top:80px}}
 
 /* техніка з фото: темна вітрина в будь-якій темі */
@@ -637,11 +535,11 @@ html[data-theme="light"] .tile{background:linear-gradient(150deg,color-mix(in sr
 /* 1. Поверхні: тонка світла кромка зверху і ледь помітна рамка в темній темі; м'яка тінь у світлій */
 :root{--edge:inset 0 1px 0 rgba(255,255,255,.055),0 0 0 1px rgba(255,255,255,.045);--lift:0 1px 2px rgba(0,0,0,.25)}
 html[data-theme="light"]{--edge:0 0 0 1px rgba(0,0,0,.05);--lift:0 1px 2px rgba(0,0,0,.04),0 14px 34px -18px rgba(0,0,0,.22)}
-.f-form,.f-card,.r-box,.tile,.f-empty{box-shadow:var(--edge),var(--lift)}
+.pick,.door,.r-box,.tile,.f-empty{box-shadow:var(--edge),var(--lift)}
 /* 2. Цифри цін рівними стовпчиками, як у прайсі */
-.num,.f-price,.f-lab output,.prices dd,.r-price b{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+.num,.f-lab output,.prices dd,.r-price b{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
 /* 3. Дрібний текст не дрібніший за 12 px і з кращим контрастом */
-.f-scale,.f-meta,.shot figcaption{font-size:12.5px}
+.shot figcaption{font-size:12.5px}
 html[data-theme="light"]{--muted:#5a5953}
 /* 4. Більше повітря між розділами на великих екранах */
 @media (min-width:1100px){#main>.sec{padding-top:104px;margin-top:96px}.sec-head{margin-bottom:38px}}
@@ -651,10 +549,10 @@ html[data-theme="light"]{--muted:#5a5953}
 /* 6. Кнопки: глибина й відгук на натиск */
 .btn{transition:transform .2s var(--spring),box-shadow .3s,background-color .2s}
 .btn:not(.ghost){box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 8px 22px -12px rgba(0,0,0,.6)}
-.btn:active,.chip:active,.want-chip:active,.gen:active,.mdl:active,.issue:active{transform:scale(.97)}
-.chip:hover,.want-chip:hover{border-color:var(--line-2)}
+.btn:active,.want-chip:active,.gen:active,.mdl:active,.issue:active{transform:scale(.97)}
+.want-chip:hover{border-color:var(--line-2)}
 /* 7. Фото телефонів: м'яке наближення при наведенні */
-@media (hover:hover){.card .ex-photo img,.f-ph img{transition:transform .8s cubic-bezier(.2,.7,.2,1)}.card:hover .ex-photo img,.f-card:hover .f-ph img{transform:scale(1.035)}}
+@media (hover:hover){.card .ex-photo img{transition:transform .8s cubic-bezier(.2,.7,.2,1)}.card:hover .ex-photo img{transform:scale(1.035)}}
 /* 8. Плитка нових iPhone 18 — у кольорі Cosmic Orange, однаково в обох темах */
 .tile.wide,html[data-theme="light"] .tile.wide{background:radial-gradient(120% 150% at 88% 0%,#F08A4B 0%,#C8622C 34%,#5a2610 78%,#2a1208 100%);color:#FFF8F2}
 .tile.wide p{color:rgba(255,248,242,.78)}
@@ -690,12 +588,10 @@ html[data-theme="light"]{--muted:#5a5953}
 html[data-theme="light"] .garland path{stroke:#b9b2a6}
 html[data-theme="light"] .garland .b ellipse{filter:drop-shadow(0 0 3px rgba(255,190,60,.7))}
 .winter .hero-snow{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
-.finder>.wrap{position:relative;z-index:1}
 @media (prefers-reduced-motion:reduce){.garland .b ellipse{animation:none;opacity:.8}.hero-snow{display:none!important}}
 
 /* =================== v8: дорожче — типографіка й глибина =================== */
 /* заголовки легші й щільніші: менше «крику», більше класу */
-.f-head h1{font-weight:680;letter-spacing:-.04em}
 .sec h2{font-weight:660;letter-spacing:-.035em}
 .sec h2 .cnt{display:inline-block;vertical-align:super;margin-left:4px;font-size:.36em;font-weight:650;letter-spacing:0;color:var(--muted);padding:3px 8px;border:1px solid var(--line-2);border-radius:999px;line-height:1}
 /* ледь помітне зерно на темному фоні: глибина замість пласкої чорноти */
@@ -705,4 +601,98 @@ html:not([data-theme="light"]) body::after{content:"";position:fixed;inset:0;z-i
 .logo-box:has(.cat-mark){margin-right:30px}
 .ft-brand .cat-mark{width:30px;height:37px}
 .store-ill .shopcat .eye{transform-box:fill-box;transform-origin:50% 50%}
+
+/* =================== v11: вітрина першим екраном, один список iPhone =================== */
+/* вітрина: тепле світло, кіт на полиці, хто ми й де, три двері */
+.vitr{position:relative;overflow:hidden;padding:22px 0 40px}
+.vitr::before{content:"";position:absolute;left:50%;top:-70px;width:min(760px,160vw);height:600px;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(255,226,170,.17),rgba(255,226,170,.05) 55%,transparent);pointer-events:none}
+html[data-theme="light"] .vitr::before{background:radial-gradient(closest-side,rgba(255,204,0,.17),rgba(255,204,0,.05) 55%,transparent)}
+.vitr>.wrap{position:relative;z-index:1}
+.vitr-in{display:grid;justify-items:center;text-align:center}
+.vitr-cat{display:flex;justify-content:center;width:100%;padding-top:34px}
+.perch-hero{width:min(280px,74vw);height:214px}
+.perch-hero .cat-box{--cs:236px}
+.vitr-text{display:grid;justify-items:center;width:100%}
+.vitr h1{margin:30px 0 0;font-size:clamp(36px,10vw,78px);line-height:.98;letter-spacing:-.045em;font-weight:680;max-width:12ch}
+.vitr-sub{margin:12px 0 0;font-size:16px;line-height:1.45;color:var(--muted);max-width:30ch;text-wrap:pretty}
+.vitr-st{margin-top:12px;font-size:13.5px;font-weight:600}
+.doors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;max-width:540px;margin-top:26px}
+.door{position:relative;display:flex;flex-direction:column;align-items:flex-start;min-height:108px;padding:14px 12px 13px;border-radius:18px;background:var(--surface);border:1px solid var(--line);text-decoration:none;text-align:left;-webkit-tap-highlight-color:transparent;transition:transform .3s var(--spring),border-color .25s}
+.door svg{width:26px;height:26px;color:var(--muted);margin-bottom:14px;flex:none}
+.door b{font-size:15.5px;font-weight:680;letter-spacing:-.015em;line-height:1.2}
+.door span{margin-top:2px;font-size:12px;line-height:1.3;color:var(--muted)}
+.door.main svg{color:#FFCC00}
+html[data-theme="light"] .door.main svg{color:#0B0B0B}
+@media (hover:hover){.door:hover{border-color:var(--line-2);transform:translateY(-3px)}}
+.door:active{transform:scale(.97)}
+.door::after{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;opacity:0;box-shadow:0 0 0 1.5px #FFCC00,0 0 36px rgba(255,204,0,.32)}
+html[data-theme="light"] .door::after{box-shadow:0 0 0 1.5px #0B0B0B,0 12px 30px rgba(0,0,0,.14)}
+.door.nudge::after{animation:nudge 1.7s ease}
+@keyframes nudge{30%,62%{opacity:1}}
+@media (min-width:900px){
+  .vitr{padding:84px 0 64px}
+  .vitr::before{left:auto;right:-8%;transform:none;top:-140px;width:940px;height:860px}
+  .vitr-in{grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);align-items:center;justify-items:start;text-align:left;column-gap:40px}
+  .vitr-cat{order:2;padding-top:0}
+  .perch-hero{width:400px;height:336px}
+  .perch-hero .cat-box{--cs:384px}
+  .vitr-text{justify-items:start}
+  .vitr h1{margin-top:0}
+  .vitr-sub{font-size:17px;max-width:34ch}
+  .doors{margin-top:36px}
+  .door{min-height:124px;padding:18px 16px 16px}
+  .door b{font-size:17px}
+  .door span{font-size:13px}
+}
+/* один зіграний момент при завантаженні: кіт стрибає на полицю, підсвітка спалахує від приземлення, далі текст і двері */
+@keyframes vrise{from{opacity:0;transform:translateY(14px)}}
+.vitr h1{animation:vrise .8s .5s cubic-bezier(.2,.8,.2,1) backwards}
+.vitr-sub{animation:vrise .8s .6s cubic-bezier(.2,.8,.2,1) backwards}
+.vitr-st{animation:vrise .8s .68s cubic-bezier(.2,.8,.2,1) backwards}
+.door{animation:vrise .8s calc(.76s + var(--i,0) * .08s) cubic-bezier(.2,.8,.2,1) backwards}
+.perch-hero>.ledge::after{animation:ledOn 1.3s .12s ease-out backwards}
+@keyframes ledOn{0%,40%{opacity:.12}52%{opacity:1;box-shadow:0 0 18px 5px rgba(255,244,222,.9),0 18px 64px 20px rgba(255,238,205,.32)}}
+html[data-theme="light"] .perch-hero>.ledge::after{animation-name:ledOnL}
+@keyframes ledOnL{0%,40%{opacity:.05}52%{opacity:.8}100%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.vitr h1,.vitr-sub,.vitr-st,.door,.perch-hero>.ledge::after,.door.nudge::after{animation:none}}
+
+/* після вітрини — одразу список, без зайвого відступу */
+#main>.vitr+.sec{margin-top:0}
+
+/* рядок розділів на телефоні: поки видно двері вітрини, його немає; далі виїжджає під шапкою */
+@media (max-width:899px){
+  html:has(#top) .chaps{position:absolute;left:0;right:0;top:100%;border-top:0;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 94%,transparent);transition:opacity .3s ease,transform .35s var(--ease),visibility 0s}
+  html:has(#top):not(.past) .chaps{opacity:0;transform:translateY(-8px);visibility:hidden;pointer-events:none;transition:opacity .2s ease,transform .25s var(--ease),visibility 0s .25s}
+}
+
+/* підбір — це фільтр над тим самим списком */
+.pick{display:grid;gap:14px;padding:16px 16px 14px;border-radius:20px;background:var(--surface);margin-bottom:16px}
+.pick .f-lab output{font-size:22px}
+.pick .want-chip{min-height:44px;background:var(--bg);font-size:13.5px;text-align:left}
+.pick-n{margin:-2px 0 0;font-size:13px;color:var(--muted)}
+.pick-n[hidden],.f-empty[hidden]{display:none}
+.pick+.swatches{margin-top:0}
+@media (min-width:900px){
+  .pick{grid-template-columns:minmax(260px,360px) 1fr;align-items:center;column-gap:28px;padding:18px 22px}
+  .pick .f-wants{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .pick-n{grid-column:1/-1;margin-top:-4px}
+}
+.badge.why{background:#FFCC00;color:#000;backdrop-filter:none;-webkit-backdrop-filter:none}
+.f-empty{max-width:560px}
+
+/* обмін — у самому повідомленні */
+.m-trade{margin-top:14px}
+.m-trade select{height:42px;border-radius:12px;border:1px solid var(--line-2);background:var(--bg);padding:0 12px;font-size:14px;font-weight:600}
+.m-trade select[hidden]{display:none}
+
+/* найвужчі телефони (до 374px): шапка вміщується, підписи дверей в один-два рядки */
+@media (max-width:374px){
+  .top .wrap{gap:6px}
+  .logo-box svg.cat-mark{display:none}
+  .logo-box:has(.cat-mark){margin-right:0}
+  .langs button{min-width:28px;padding:5px 6px}
+  .doors{gap:6px}
+  .door{padding:12px 10px 11px}
+  .door span{font-size:11.5px}
+}
 

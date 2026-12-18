@@ -116,9 +116,10 @@ var BS = (function () {
 
     function meta(u) { var p = []; if (u.color) p.push(u.color); if (u.sim) p.push(t('sim_' + u.sim)); return p.join(', '); }
 
-    function card(u) {
+    function card(u, why) {
       var sold = isSold(u);
-      var badge = sold ? '<span class="badge">' + T('status_sold') + '</span>' : (!fresh(u) ? '<span class="badge">' + T('status_ask') + '</span>' : (u.gift === 'glass' ? '<span class="badge light">' + T('gift_glass') + '</span>' : ''));
+      var badge = sold ? '<span class="badge">' + T('status_sold') + '</span>' : !fresh(u) ? '<span class="badge">' + T('status_ask') + '</span>' :
+        why ? '<span class="badge why">' + esc(why) + '</span>' : (u.gift === 'glass' ? '<span class="badge light">' + T('gift_glass') + '</span>' : '');
       return '<article class="card' + (sold ? ' is-sold' : '') + '" id="c-' + esc(slug(u)) + '" style="--tint:' + tint(u) + '">' +
         '<a class="card-link" href="' + esc(href(u)) + '" aria-label="' + esc(title(u) + (u.color ? ', ' + u.color : '') + ', ' + money(uah(u.price_usd))) + '">' +
         exhibit(u, { tilt: 5, vt: false }) + '</a>' + (badge ? '<div class="badges">' + badge + '</div>' : '') +
@@ -139,7 +140,7 @@ var BS = (function () {
         '<a class="icon-btn tg" href="https://t.me/' + TG + '" target="_blank" rel="noopener" aria-label="Telegram"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.6 4.2 2.9 11.4c-1.3.5-1.3 1.2-.2 1.5l4.8 1.5 1.8 5.6c.2.6.4.8.8.8s.6-.2.9-.5l2.3-2.2 4.8 3.5c.9.5 1.5.2 1.7-.8l3.1-14.7c.3-1.3-.5-1.9-1.3-1.5zM9.2 14.1l9-5.7c.4-.3.8-.1.5.2l-7.4 6.7-.3 3.2-1.8-4.4z"/></svg></a>' +
         '</div></div><nav class="chaps" aria-label="BLACK STORE"><div class="chaps-in">' + chapLinks() + '</div></nav></header>';
     }
-    var CHAPS = [['finder', 'nav_find'], ['phones', 'nav_phones'], ['repair', 'nav_repair'], ['more', 'nav_more_s'], ['contacts', 'nav_contacts']];
+    var CHAPS = [['phones', 'nav_phones'], ['repair', 'nav_repair'], ['more', 'nav_more_s'], ['contacts', 'nav_contacts']];
     function chapLinks() { return CHAPS.map(function (c) { return '<a href="' + esc(homeHref(c[0])) + '" data-chap="' + c[0] + '">' + T(c[1]) + '</a>'; }).join(''); }
     function footer() {
       return '<footer class="foot"><div class="wrap ft"><div class="ft-brand">' + CAT_MARK + '<div><p class="tagline">' + T('footer_tagline') + '</p><p>' + esc(t('footer_rate', { rate: rateLabel() })) + '</p><p class="ft-copy">© ' + String(C.today || '').slice(0, 4) + ' BLACK STORE, ' + T('city') + '</p></div></div>' +
@@ -152,7 +153,7 @@ var BS = (function () {
       return fmtDate(p.year + '-' + p.month + '-' + p.day) + (C.lang === 'en' ? ', ' : C.lang === 'ru' ? ' в ' : ' о ') + p.hour + ':' + p.minute;
     }
     var CAT_MARK = '<svg class="cat-mark" viewBox="4 2 16 19.6" aria-hidden="true"><path d="M12 20.6c-2.3 0-4.2-.9-5.4-2.4-1-1.2-1.5-2.7-1.5-4.4 0-1.4.3-2.7.9-3.8L5.4 3.3l4.4 3.7c.7-.2 1.4-.3 2.2-.3s1.5.1 2.2.3l4.4-3.7-.6 6.7c.6 1.1.9 2.4.9 3.8 0 1.7-.5 3.2-1.5 4.4-1.2 1.5-3.1 2.4-5.4 2.4z" fill="#050506" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/><g class="eye"><path d="M7.5 13.1c1-1.3 2.6-1.5 3.6-.4-1 1.3-2.6 1.5-3.6.4zM16.5 13.1c-1-1.3-2.6-1.5-3.6-.4 1 1.3 2.6 1.5 3.6.4z" fill="#FFCC00"/><ellipse cx="9.35" cy="12.75" rx=".34" ry=".8" fill="#050506"/><ellipse cx="14.65" cy="12.75" rx=".34" ry=".8" fill="#050506"/></g></svg>';
-    function perch(name, cls) { return '<div class="perch' + (cls ? ' ' + cls : '') + '" data-perch="' + name + '" aria-hidden="true">' + (name === 'finder' && C.catPng ? '<div class="cat-box" title="' + T('cat_label') + '"><img class="cat-pre" src="' + esc(C.catPng) + '" alt="" width="440" height="440" fetchpriority="high"></div>' : '') + '<i class="ledge"></i></div>'; }
+    function perch(name, cls) { return '<div class="perch' + (cls ? ' ' + cls : '') + '" data-perch="' + name + '" aria-hidden="true">' + (name === 'hero' && C.catPng ? '<div class="cat-box" title="' + T('cat_label') + '"><img class="cat-pre" src="' + esc(C.catPng) + '" alt="" width="440" height="440" fetchpriority="high"></div>' : '') + '<i class="ledge"></i></div>'; }
     function warrantyText() { return C.warrantyDays ? t('trust_warranty_days', { days: C.warrantyDays }) : t('trust_warranty'); }
 
     /* ---------- Головна ---------- */
@@ -165,33 +166,23 @@ var BS = (function () {
     }
     function inStock() { return C.units.filter(function (u) { return !isSold(u); }); }
 
-    /* ---------- Підбір: «Який iPhone шукаєш?» ---------- */
+    /* ---------- Підбір: бюджет і «що важливо» фільтрують той самий список ---------- */
     var WANTS = ['camera', 'battery', 'big', 'mem'];
-    function fresh2(u) { return !isSold(u) && fresh(u); }
-    function budgetRange() {
-      var ps = C.units.filter(fresh2).map(function (u) { return uah(u.price_usd); }).sort(function (a, b) { return a - b; });
-      if (!ps.length) return { min: 10000, max: 60000, def: 30000 };
-      var min = Math.ceil(ps[0] / 1000) * 1000, max = Math.ceil(ps[ps.length - 1] / 1000) * 1000;
-      var def = Math.round(ps[Math.floor(ps.length / 2)] / 1000) * 1000;
-      return { min: min, max: max, def: def };
-    }
     function isPro(u) { return /Pro/.test(u.model); }
     function isBig(u) { return /Max|Plus/.test(u.model); }
-    function pick(fs) {
-      var w = fs.wants || {};
-      var c = C.units.filter(function (u) { return fresh2(u) && uah(u.price_usd) <= fs.budget; });
-      if (w.camera && c.some(isPro)) c = c.filter(isPro);
-      if (w.big && c.some(isBig)) c = c.filter(isBig);
-      if (w.mem && c.some(function (u) { return u.memory >= 256; })) c = c.filter(function (u) { return u.memory >= 256; });
-      var score = function (u) {
-        var sc = u.family * 10 + (isPro(u) ? 6 : 0) + (isBig(u) ? 2 : 0) + ((u.battery || 85) - 85) * (w.battery ? 1.2 : 0.35) + Math.log(u.memory / 128) / Math.LN2 * 2;
-        return sc - uah(u.price_usd) / fs.budget * 2;
-      };
-      c.sort(function (a, b) { return score(b) - score(a); });
-      var out = [], seen = {};
-      c.forEach(function (u) { var k = u.model + u.memory; if (out.length < 3 && !seen[k]) { seen[k] = 1; out.push(u); } });
-      c.forEach(function (u) { if (out.length < 3 && out.indexOf(u) === -1) out.push(u); });
-      return { list: out, all: c };
+    function budgetRange() {
+      var ps = inStock().map(function (u) { return uah(u.price_usd); }).sort(function (a, b) { return a - b; });
+      if (!ps.length) return { min: 10000, max: 60000 };
+      var min = Math.ceil(ps[0] / 1000) * 1000, max = Math.ceil(ps[ps.length - 1] / 1000) * 1000;
+      return { min: Math.min(min, max - 1000), max: max };
+    }
+    /* 0 — будь-який бюджет: повзунок у крайньому правому положенні */
+    function budgetOf(st) { var b = st && +st.budget; return b && b < budgetRange().max ? b : 0; }
+    function budgetText(b) { return b ? t('budget_upto', { sum: money(b) }) : t('budget_any'); }
+    function interacting(st) { var w = (st && st.wants) || {}; return !!budgetOf(st) || WANTS.some(function (k) { return w[k]; }); }
+    function score(u, w, bud) {
+      var sc = u.family * 10 + (isPro(u) ? 6 : 0) + (isBig(u) ? 2 : 0) + ((u.battery || 85) - 85) * (w.battery ? 1.2 : 0.35) + Math.log((u.memory || 128) / 128) / Math.LN2 * 2;
+      return sc - uah(u.price_usd) / bud * 2 - (fresh(u) ? 0 : 8);
     }
     function reasons(u, all) {
       var r = [], p = uah(u.price_usd);
@@ -205,48 +196,36 @@ var BS = (function () {
       if (p === cheapest && all.length > 1) r.push(t('why_cheapest'));
       if (u.old_usd) r.push(t('why_discount', { d: money(uah(u.old_usd) - p) }));
       if (u.gift === 'glass') r.push(t('gift_glass'));
-      if (!r.length) r.push(t(isPro(u) ? 'why_pro' : 'why_value'));
-      return r.slice(0, 2);
+      return r;
     }
-    function tradeText(fs) { return fs.trade ? ' ' + t('msg_trade', { model: fs.trade }) : ''; }
-    function finderResults(fs) {
-      var res = pick(fs);
-      if (!res.list.length) {
-        var msg = t('msg_find', { budget: money(fs.budget) }) + tradeText(fs);
-        return '<div class="f-empty"><p>' + T('find_empty', { budget: money(fs.budget) }) + '</p><a class="btn" target="_blank" rel="noopener" href="' + esc(tgLink(msg)) + '">' + T('find_order') + '</a></div>';
-      }
+    /* перші три картки під фільтром пояснюють, чому саме вони */
+    function whys(list, st) {
+      if (!interacting(st)) return [];
       var used = {};
-      return res.list.map(function (u, i) {
-        var why = reasons(u, res.all).filter(function (x) { if (used[x]) return false; used[x] = 1; return true; });
-        if (!why.length) why = [t(isPro(u) ? 'why_pro' : 'why_value')];
-        return '<article class="f-card" style="--tint:' + tint(u) + ';--i:' + i + '">' +
-          '<a class="f-ph" href="' + esc(href(u)) + '" tabindex="-1" aria-hidden="true">' + photo(u, i === 0) + '</a>' +
-          '<div class="f-body"><div class="f-why">' + why.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div>' +
-          '<h3><a href="' + esc(href(u)) + '">' + esc(u.model) + '</a></h3>' +
-          '<p class="f-meta">' + esc([u.memory ? u.memory + '\u00a0GB' : '', u.color, u.battery != null ? t('card_battery').toLowerCase() + ' ' + u.battery + '%' : ''].filter(Boolean).join(', ')) + '</p>' +
-          '<p class="f-price num">' + (u.old_usd ? '<s data-usd="' + u.old_usd + '">' + money(uah(u.old_usd)) + '</s> ' : '') + '<b data-usd="' + u.price_usd + '">' + money(uah(u.price_usd)) + '</b></p>' +
-          '<button type="button" class="btn f-want" data-want="' + esc(slug(u)) + '">' + T('cta_want') + '</button></div></article>';
-      }).join('');
+      return list.slice(0, 3).map(function (u) {
+        var c = reasons(u, list).concat(t(isPro(u) ? 'why_pro' : 'why_value'));
+        for (var i = 0; i < c.length; i++) if (!used[c[i]]) { used[c[i]] = 1; return c[i]; }
+        return '';
+      });
     }
-    var GARLAND = '<svg class="garland" viewBox="0 0 1200 48" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><path d="M-10 6 L0.2 6.2 L10.3 7.0 L20.5 8.1 L30.7 9.6 L40.8 11.5 L51.0 13.6 L61.2 15.9 L71.3 18.1 L81.5 20.4 L91.7 22.5 L101.8 24.4 L112.0 25.9 L122.2 27.0 L132.3 27.8 L142.5 28.0 L152.7 27.8 L162.8 27.0 L173.0 25.9 L183.2 24.4 L193.3 22.5 L203.5 20.4 L213.7 18.1 L223.8 15.9 L234.0 13.6 L244.2 11.5 L254.3 9.6 L264.5 8.1 L274.7 7.0 L284.8 6.2 L295.0 6.0 L305.2 6.2 L315.3 7.0 L325.5 8.1 L335.7 9.6 L345.8 11.5 L356.0 13.6 L366.2 15.9 L376.3 18.1 L386.5 20.4 L396.7 22.5 L406.8 24.4 L417.0 25.9 L427.2 27.0 L437.3 27.8 L447.5 28.0 L457.7 27.8 L467.8 27.0 L478.0 25.9 L488.2 24.4 L498.3 22.5 L508.5 20.4 L518.7 18.1 L528.8 15.9 L539.0 13.6 L549.2 11.5 L559.3 9.6 L569.5 8.1 L579.7 7.0 L589.8 6.2 L600.0 6.0 L610.2 6.2 L620.3 7.0 L630.5 8.1 L640.7 9.6 L650.8 11.5 L661.0 13.6 L671.2 15.9 L681.3 18.1 L691.5 20.4 L701.7 22.5 L711.8 24.4 L722.0 25.9 L732.2 27.0 L742.3 27.8 L752.5 28.0 L762.7 27.8 L772.8 27.0 L783.0 25.9 L793.2 24.4 L803.3 22.5 L813.5 20.4 L823.7 18.1 L833.8 15.9 L844.0 13.6 L854.2 11.5 L864.3 9.6 L874.5 8.1 L884.7 7.0 L894.8 6.2 L905.0 6.0 L915.2 6.2 L925.3 7.0 L935.5 8.1 L945.7 9.6 L955.8 11.5 L966.0 13.6 L976.2 15.9 L986.3 18.1 L996.5 20.4 L1006.7 22.5 L1016.8 24.4 L1027.0 25.9 L1037.2 27.0 L1047.3 27.8 L1057.5 28.0 L1067.7 27.8 L1077.8 27.0 L1088.0 25.9 L1098.2 24.4 L1108.3 22.5 L1118.5 20.4 L1128.7 18.1 L1138.8 15.9 L1149.0 13.6 L1159.2 11.5 L1169.3 9.6 L1179.5 8.1 L1189.7 7.0 L1199.8 6.2 L1210.0 6.0" fill="none" stroke="#3a3632" stroke-width="1.2"/><g class="b g0" style="--d:0.00s;--on:0.350s"><rect x="1.1" y="6.4" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="2.7" cy="13.9" rx="3.4" ry="4.8"/></g><g class="b g1" style="--d:0.37s;--on:0.366s"><rect x="26.5" y="9.2" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="28.1" cy="16.7" rx="3.4" ry="4.8"/></g><g class="b g2" style="--d:0.74s;--on:0.382s"><rect x="51.9" y="14.2" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="53.5" cy="21.7" rx="3.4" ry="4.8"/></g><g class="b g0" style="--d:1.11s;--on:0.398s"><rect x="77.4" y="19.8" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="79.0" cy="27.3" rx="3.4" ry="4.8"/></g><g class="b g1" style="--d:1.48s;--on:0.414s"><rect x="102.8" y="24.8" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="104.4" cy="32.3" rx="3.4" ry="4.8"/></g><g class="b g2" style="--d:1.85s;--on:0.430s"><rect x="128.2" y="27.6" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="129.8" cy="35.1" rx="3.4" ry="4.8"/></g><g class="b g0" style="--d:2.22s;--on:0.446s"><rect x="153.6" y="27.6" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="155.2" cy="35.1" rx="3.4" ry="4.8"/></g><g class="b g1" style="--d:2.59s;--on:0.462s"><rect x="179.0" y="24.8" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="180.6" cy="32.3" rx="3.4" ry="4.8"/></g><g class="b g2" style="--d:2.96s;--on:0.478s"><rect x="204.4" y="19.8" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="206.0" cy="27.3" rx="3.4" ry="4.8"/></g><g class="b g0" style="--d:0.33s;--on:0.494s"><rect x="229.9" y="14.2" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="231.5" cy="21.7" rx="3.4" ry="4.8"/></g><g class="b g1" style="--d:0.70s;--on:0.510s"><rect x="255.3" y="9.2" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="256.9" cy="16.7" rx="3.4" ry="4.8"/></g><g class="b g2" style="--d:1.07s;--on:0.526s"><rect x="280.7" y="6.4" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="282.3" cy="13.9" rx="3.4" ry="4.8"/></g><g class="b g0" style="--d:1.44s;--on:0.542s"><rect x="306.1" y="6.4" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="307.7" cy="13.9" rx="3.4" ry="4.8"/></g><g class="b g1" style="--d:1.81s;--on:0.558s"><rect x="331.5" y="9.2" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="333.1" cy="16.7" rx="3.4" ry="4.8"/></g><g class="b g2" style="--d:2.18s;--on:0.574s"><rect x="356.9" y="14.2" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="358.5" cy="21.7" rx="3.4" ry="4.8"/></g><g class="b g0" style="--d:2.55s;--on:0.590s"><rect x="382.4" y="19.8" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="384.0" cy="27.3" rx="3.4" ry="4.8"/></g><g class="b g1" style="--d:2.92s;--on:0.606s"><rect x="407.8" y="24.8" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="409.4" cy="32.3" rx="3.4" ry="4.8"/></g><g class="b g2" style="--d:0.29s;--on:0.622s"><rect x="433.2" y="27.6" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="434.8" cy="35.1" rx="3.4" ry="4.8"/></g><g class="b g0" style="--d:0.66s;--on:0.638s"><rect x="458.6" y="27.6" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="460.2" cy="35.1" rx="3.4" ry="4.8"/></g><g class="b g1" style="--d:1.03s;--on:0.654s"><rect x="484.0" y="24.8" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="485.6" cy="32.3" rx="3.4" ry="4.8"/></g><g class="b g2" style="--d:1.40s;--on:0.670s"><rect x="509.4" y="19.8" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="511.0" cy="27.3" rx="3.4" ry="4.8"/></g><g class="b g0" style="--d:1.77s;--on:0.686s"><rect x="534.9" y="14.2" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="536.5" cy="21.7" rx="3.4" ry="4.8"/></g><g class="b g1" style="--d:2.14s;--on:0.702s"><rect x="560.3" y="9.2" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="561.9" cy="16.7" rx="3.4" ry="4.8"/></g><g class="b g2" style="--d:2.51s;--on:0.718s"><rect x="585.7" y="6.4" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="587.3" cy="13.9" rx="3.4" ry="4.8"/></g><g class="b g0" style="--d:2.88s;--on:0.734s"><rect x="611.1" y="6.4" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="612.7" cy="13.9" rx="3.4" ry="4.8"/></g><g class="b g1" style="--d:0.25s;--on:0.750s"><rect x="636.5" y="9.2" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="638.1" cy="16.7" rx="3.4" ry="4.8"/></g><g class="b g2" style="--d:0.62s;--on:0.766s"><rect x="661.9" y="14.2" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="663.5" cy="21.7" rx="3.4" ry="4.8"/></g><g class="b g0" style="--d:0.99s;--on:0.782s"><rect x="687.4" y="19.8" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="689.0" cy="27.3" rx="3.4" ry="4.8"/></g><g class="b g1" style="--d:1.36s;--on:0.798s"><rect x="712.8" y="24.8" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="714.4" cy="32.3" rx="3.4" ry="4.8"/></g><g class="b g2" style="--d:1.73s;--on:0.814s"><rect x="738.2" y="27.6" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="739.8" cy="35.1" rx="3.4" ry="4.8"/></g><g class="b g0" style="--d:2.10s;--on:0.830s"><rect x="763.6" y="27.6" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="765.2" cy="35.1" rx="3.4" ry="4.8"/></g><g class="b g1" style="--d:2.47s;--on:0.846s"><rect x="789.0" y="24.8" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="790.6" cy="32.3" rx="3.4" ry="4.8"/></g><g class="b g2" style="--d:2.84s;--on:0.862s"><rect x="814.4" y="19.8" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="816.0" cy="27.3" rx="3.4" ry="4.8"/></g><g class="b g0" style="--d:0.21s;--on:0.878s"><rect x="839.9" y="14.2" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="841.5" cy="21.7" rx="3.4" ry="4.8"/></g><g class="b g1" style="--d:0.58s;--on:0.894s"><rect x="865.3" y="9.2" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="866.9" cy="16.7" rx="3.4" ry="4.8"/></g><g class="b g2" style="--d:0.95s;--on:0.910s"><rect x="890.7" y="6.4" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="892.3" cy="13.9" rx="3.4" ry="4.8"/></g><g class="b g0" style="--d:1.32s;--on:0.926s"><rect x="916.1" y="6.4" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="917.7" cy="13.9" rx="3.4" ry="4.8"/></g><g class="b g1" style="--d:1.69s;--on:0.942s"><rect x="941.5" y="9.2" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="943.1" cy="16.7" rx="3.4" ry="4.8"/></g><g class="b g2" style="--d:2.06s;--on:0.958s"><rect x="966.9" y="14.2" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="968.5" cy="21.7" rx="3.4" ry="4.8"/></g><g class="b g0" style="--d:2.43s;--on:0.974s"><rect x="992.4" y="19.8" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="994.0" cy="27.3" rx="3.4" ry="4.8"/></g><g class="b g1" style="--d:2.80s;--on:0.990s"><rect x="1017.8" y="24.8" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="1019.4" cy="32.3" rx="3.4" ry="4.8"/></g><g class="b g2" style="--d:0.17s;--on:1.006s"><rect x="1043.2" y="27.6" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="1044.8" cy="35.1" rx="3.4" ry="4.8"/></g><g class="b g0" style="--d:0.54s;--on:1.022s"><rect x="1068.6" y="27.6" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="1070.2" cy="35.1" rx="3.4" ry="4.8"/></g><g class="b g1" style="--d:0.91s;--on:1.038s"><rect x="1094.0" y="24.8" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="1095.6" cy="32.3" rx="3.4" ry="4.8"/></g><g class="b g2" style="--d:1.28s;--on:1.054s"><rect x="1119.4" y="19.8" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="1121.0" cy="27.3" rx="3.4" ry="4.8"/></g><g class="b g0" style="--d:1.65s;--on:1.070s"><rect x="1144.9" y="14.2" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="1146.5" cy="21.7" rx="3.4" ry="4.8"/></g><g class="b g1" style="--d:2.02s;--on:1.086s"><rect x="1170.3" y="9.2" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="1171.9" cy="16.7" rx="3.4" ry="4.8"/></g><g class="b g2" style="--d:2.39s;--on:1.102s"><rect x="1195.7" y="6.4" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="1197.3" cy="13.9" rx="3.4" ry="4.8"/></g></svg><script>(function(s,w){if(!s||!s.querySelectorAll)return;w=document.documentElement.clientWidth||1;[].forEach.call(s.querySelectorAll(".b"),function(b){var r=b.getBoundingClientRect(),x=(r.left+r.width/2)/w;x=x<0?0:x>1?1:x;b.style.setProperty("--on",(.3+x*.8).toFixed(3)+"s")})})(document.currentScript&&document.currentScript.previousElementSibling)</script>';
-    function finder(fs) {
-      var br = budgetRange();
-      fs = fs || {}; if (!fs.budget) fs.budget = br.def; fs.wants = fs.wants || {};
-      var models = C.repair.models.slice().reverse();
-      return '<section class="finder" id="finder" aria-labelledby="f-h">' + GARLAND + '<canvas class="hero-snow" aria-hidden="true"></canvas><div class="wrap">' +
-        '<div class="f-top"><div class="f-head"><h1 id="f-h">' + T('find_title') + '</h1><p class="lead">' + T('find_lead') + '</p></div>' +
-        perch('finder', 'perch-finder') + '</div>' +
-        '<div class="f-grid"><form class="f-form" onsubmit="return false">' +
-        '<label class="f-lab" for="fBudget"><span>' + T('find_budget') + '</span><output id="fOut" class="num">' + money(fs.budget) + '</output></label>' +
-        '<input type="range" id="fBudget" min="' + br.min + '" max="' + br.max + '" step="1000" value="' + fs.budget + '" style="--p:' + ((fs.budget - br.min) / Math.max(1, br.max - br.min) * 100).toFixed(1) + '%">' +
-        '<div class="f-scale num"><span>' + money(br.min) + '</span><span>' + money(br.max) + '</span></div>' +
-        '<p class="f-lab2">' + T('find_wants') + '</p><div class="f-wants">' + WANTS.map(function (k) {
-          return '<button type="button" class="want-chip" data-wish="' + k + '" aria-pressed="' + !!fs.wants[k] + '">' + WISH_ICON[k] + '<span>' + T('wish_' + k) + '</span></button>';
-        }).join('') + '</div>' +
-        '<div class="f-trade' + (fs.trade ? ' on' : '') + '"><label class="tgl"><input type="checkbox" id="fTrade"' + (fs.trade ? ' checked' : '') + '><span><b>' + T('find_trade') + '</b><small>' + T('find_trade_hint') + '</small></span></label>' +
-        '<label class="f-tm"' + (fs.trade ? '' : ' hidden') + '><span>' + T('find_trade_model') + '</span><select id="fTradeModel">' + models.map(function (m) { return '<option' + (m === (fs.trade || '13') ? ' selected' : '') + ' value="' + esc(m) + '">iPhone ' + esc(m) + '</option>'; }).join('') + '</select></label></div>' +
-        '</form><div class="f-results" id="fResults" aria-live="polite">' + finderResults(fs) + '</div></div>' +
-        '</div></section>';
+    var GARLAND = '<svg class="garland" viewBox="0 0 1200 48" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><path d="M-10 6 L0.2 6.2 L10.3 7.0 L20.5 8.1 L30.7 9.6 L40.8 11.5 L51.0 13.6 L61.2 15.9 L71.3 18.1 L81.5 20.4 L91.7 22.5 L101.8 24.4 L112.0 25.9 L122.2 27.0 L132.3 27.8 L142.5 28.0 L152.7 27.8 L162.8 27.0 L173.0 25.9 L183.2 24.4 L193.3 22.5 L203.5 20.4 L213.7 18.1 L223.8 15.9 L234.0 13.6 L244.2 11.5 L254.3 9.6 L264.5 8.1 L274.7 7.0 L284.8 6.2 L295.0 6.0 L305.2 6.2 L315.3 7.0 L325.5 8.1 L335.7 9.6 L345.8 11.5 L356.0 13.6 L366.2 15.9 L376.3 18.1 L386.5 20.4 L396.7 22.5 L406.8 24.4 L417.0 25.9 L427.2 27.0 L437.3 27.8 L447.5 28.0 L457.7 27.8 L467.8 27.0 L478.0 25.9 L488.2 24.4 L498.3 22.5 L508.5 20.4 L518.7 18.1 L528.8 15.9 L539.0 13.6 L549.2 11.5 L559.3 9.6 L569.5 8.1 L579.7 7.0 L589.8 6.2 L600.0 6.0 L610.2 6.2 L620.3 7.0 L630.5 8.1 L640.7 9.6 L650.8 11.5 L661.0 13.6 L671.2 15.9 L681.3 18.1 L691.5 20.4 L701.7 22.5 L711.8 24.4 L722.0 25.9 L732.2 27.0 L742.3 27.8 L752.5 28.0 L762.7 27.8 L772.8 27.0 L783.0 25.9 L793.2 24.4 L803.3 22.5 L813.5 20.4 L823.7 18.1 L833.8 15.9 L844.0 13.6 L854.2 11.5 L864.3 9.6 L874.5 8.1 L884.7 7.0 L894.8 6.2 L905.0 6.0 L915.2 6.2 L925.3 7.0 L935.5 8.1 L945.7 9.6 L955.8 11.5 L966.0 13.6 L976.2 15.9 L986.3 18.1 L996.5 20.4 L1006.7 22.5 L1016.8 24.4 L1027.0 25.9 L1037.2 27.0 L1047.3 27.8 L1057.5 28.0 L1067.7 27.8 L1077.8 27.0 L1088.0 25.9 L1098.2 24.4 L1108.3 22.5 L1118.5 20.4 L1128.7 18.1 L1138.8 15.9 L1149.0 13.6 L1159.2 11.5 L1169.3 9.6 L1179.5 8.1 L1189.7 7.0 L1199.8 6.2 L1210.0 6.0" fill="none" stroke="#3a3632" stroke-width="1.2"/><g class="b g0" style="--d:0.00s;--on:0.350s"><rect x="1.1" y="6.4" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="2.7" cy="13.9" rx="3.4" ry="4.8"/></g><g class="b g1" style="--d:0.37s;--on:0.366s"><rect x="26.5" y="9.2" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="28.1" cy="16.7" rx="3.4" ry="4.8"/></g><g class="b g2" style="--d:0.74s;--on:0.382s"><rect x="51.9" y="14.2" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="53.5" cy="21.7" rx="3.4" ry="4.8"/></g><g class="b g0" style="--d:1.11s;--on:0.398s"><rect x="77.4" y="19.8" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="79.0" cy="27.3" rx="3.4" ry="4.8"/></g><g class="b g1" style="--d:1.48s;--on:0.414s"><rect x="102.8" y="24.8" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="104.4" cy="32.3" rx="3.4" ry="4.8"/></g><g class="b g2" style="--d:1.85s;--on:0.430s"><rect x="128.2" y="27.6" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="129.8" cy="35.1" rx="3.4" ry="4.8"/></g><g class="b g0" style="--d:2.22s;--on:0.446s"><rect x="153.6" y="27.6" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="155.2" cy="35.1" rx="3.4" ry="4.8"/></g><g class="b g1" style="--d:2.59s;--on:0.462s"><rect x="179.0" y="24.8" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="180.6" cy="32.3" rx="3.4" ry="4.8"/></g><g class="b g2" style="--d:2.96s;--on:0.478s"><rect x="204.4" y="19.8" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="206.0" cy="27.3" rx="3.4" ry="4.8"/></g><g class="b g0" style="--d:0.33s;--on:0.494s"><rect x="229.9" y="14.2" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="231.5" cy="21.7" rx="3.4" ry="4.8"/></g><g class="b g1" style="--d:0.70s;--on:0.510s"><rect x="255.3" y="9.2" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="256.9" cy="16.7" rx="3.4" ry="4.8"/></g><g class="b g2" style="--d:1.07s;--on:0.526s"><rect x="280.7" y="6.4" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="282.3" cy="13.9" rx="3.4" ry="4.8"/></g><g class="b g0" style="--d:1.44s;--on:0.542s"><rect x="306.1" y="6.4" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="307.7" cy="13.9" rx="3.4" ry="4.8"/></g><g class="b g1" style="--d:1.81s;--on:0.558s"><rect x="331.5" y="9.2" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="333.1" cy="16.7" rx="3.4" ry="4.8"/></g><g class="b g2" style="--d:2.18s;--on:0.574s"><rect x="356.9" y="14.2" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="358.5" cy="21.7" rx="3.4" ry="4.8"/></g><g class="b g0" style="--d:2.55s;--on:0.590s"><rect x="382.4" y="19.8" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="384.0" cy="27.3" rx="3.4" ry="4.8"/></g><g class="b g1" style="--d:2.92s;--on:0.606s"><rect x="407.8" y="24.8" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="409.4" cy="32.3" rx="3.4" ry="4.8"/></g><g class="b g2" style="--d:0.29s;--on:0.622s"><rect x="433.2" y="27.6" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="434.8" cy="35.1" rx="3.4" ry="4.8"/></g><g class="b g0" style="--d:0.66s;--on:0.638s"><rect x="458.6" y="27.6" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="460.2" cy="35.1" rx="3.4" ry="4.8"/></g><g class="b g1" style="--d:1.03s;--on:0.654s"><rect x="484.0" y="24.8" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="485.6" cy="32.3" rx="3.4" ry="4.8"/></g><g class="b g2" style="--d:1.40s;--on:0.670s"><rect x="509.4" y="19.8" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="511.0" cy="27.3" rx="3.4" ry="4.8"/></g><g class="b g0" style="--d:1.77s;--on:0.686s"><rect x="534.9" y="14.2" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="536.5" cy="21.7" rx="3.4" ry="4.8"/></g><g class="b g1" style="--d:2.14s;--on:0.702s"><rect x="560.3" y="9.2" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="561.9" cy="16.7" rx="3.4" ry="4.8"/></g><g class="b g2" style="--d:2.51s;--on:0.718s"><rect x="585.7" y="6.4" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="587.3" cy="13.9" rx="3.4" ry="4.8"/></g><g class="b g0" style="--d:2.88s;--on:0.734s"><rect x="611.1" y="6.4" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="612.7" cy="13.9" rx="3.4" ry="4.8"/></g><g class="b g1" style="--d:0.25s;--on:0.750s"><rect x="636.5" y="9.2" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="638.1" cy="16.7" rx="3.4" ry="4.8"/></g><g class="b g2" style="--d:0.62s;--on:0.766s"><rect x="661.9" y="14.2" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="663.5" cy="21.7" rx="3.4" ry="4.8"/></g><g class="b g0" style="--d:0.99s;--on:0.782s"><rect x="687.4" y="19.8" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="689.0" cy="27.3" rx="3.4" ry="4.8"/></g><g class="b g1" style="--d:1.36s;--on:0.798s"><rect x="712.8" y="24.8" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="714.4" cy="32.3" rx="3.4" ry="4.8"/></g><g class="b g2" style="--d:1.73s;--on:0.814s"><rect x="738.2" y="27.6" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="739.8" cy="35.1" rx="3.4" ry="4.8"/></g><g class="b g0" style="--d:2.10s;--on:0.830s"><rect x="763.6" y="27.6" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="765.2" cy="35.1" rx="3.4" ry="4.8"/></g><g class="b g1" style="--d:2.47s;--on:0.846s"><rect x="789.0" y="24.8" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="790.6" cy="32.3" rx="3.4" ry="4.8"/></g><g class="b g2" style="--d:2.84s;--on:0.862s"><rect x="814.4" y="19.8" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="816.0" cy="27.3" rx="3.4" ry="4.8"/></g><g class="b g0" style="--d:0.21s;--on:0.878s"><rect x="839.9" y="14.2" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="841.5" cy="21.7" rx="3.4" ry="4.8"/></g><g class="b g1" style="--d:0.58s;--on:0.894s"><rect x="865.3" y="9.2" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="866.9" cy="16.7" rx="3.4" ry="4.8"/></g><g class="b g2" style="--d:0.95s;--on:0.910s"><rect x="890.7" y="6.4" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="892.3" cy="13.9" rx="3.4" ry="4.8"/></g><g class="b g0" style="--d:1.32s;--on:0.926s"><rect x="916.1" y="6.4" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="917.7" cy="13.9" rx="3.4" ry="4.8"/></g><g class="b g1" style="--d:1.69s;--on:0.942s"><rect x="941.5" y="9.2" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="943.1" cy="16.7" rx="3.4" ry="4.8"/></g><g class="b g2" style="--d:2.06s;--on:0.958s"><rect x="966.9" y="14.2" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="968.5" cy="21.7" rx="3.4" ry="4.8"/></g><g class="b g0" style="--d:2.43s;--on:0.974s"><rect x="992.4" y="19.8" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="994.0" cy="27.3" rx="3.4" ry="4.8"/></g><g class="b g1" style="--d:2.80s;--on:0.990s"><rect x="1017.8" y="24.8" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="1019.4" cy="32.3" rx="3.4" ry="4.8"/></g><g class="b g2" style="--d:0.17s;--on:1.006s"><rect x="1043.2" y="27.6" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="1044.8" cy="35.1" rx="3.4" ry="4.8"/></g><g class="b g0" style="--d:0.54s;--on:1.022s"><rect x="1068.6" y="27.6" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="1070.2" cy="35.1" rx="3.4" ry="4.8"/></g><g class="b g1" style="--d:0.91s;--on:1.038s"><rect x="1094.0" y="24.8" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="1095.6" cy="32.3" rx="3.4" ry="4.8"/></g><g class="b g2" style="--d:1.28s;--on:1.054s"><rect x="1119.4" y="19.8" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="1121.0" cy="27.3" rx="3.4" ry="4.8"/></g><g class="b g0" style="--d:1.65s;--on:1.070s"><rect x="1144.9" y="14.2" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="1146.5" cy="21.7" rx="3.4" ry="4.8"/></g><g class="b g1" style="--d:2.02s;--on:1.086s"><rect x="1170.3" y="9.2" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="1171.9" cy="16.7" rx="3.4" ry="4.8"/></g><g class="b g2" style="--d:2.39s;--on:1.102s"><rect x="1195.7" y="6.4" width="3.2" height="3" rx=".6" fill="#2b2b2b"/><ellipse cx="1197.3" cy="13.9" rx="3.4" ry="4.8"/></g></svg><script>(function(s,w){if(!s||!s.querySelectorAll)return;w=document.documentElement.clientWidth||1;[].forEach.call(s.querySelectorAll(".b"),function(b){var r=b.getBoundingClientRect(),x=(r.left+r.width/2)/w;x=x<0?0:x>1?1:x;b.style.setProperty("--on",(.3+x*.8).toFixed(3)+"s")})})(document.currentScript&&document.currentScript.previousElementSibling)<\/script>';
+    /* ---------- Вітрина: перший екран ---------- */
+    var DOOR_PHONE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3.2"/><rect x="8.1" y="4.6" width="5.4" height="5.4" rx="1.6"/><circle cx="9.9" cy="6.4" r=".8" fill="currentColor" stroke="none"/><circle cx="11.7" cy="8.2" r=".8" fill="currentColor" stroke="none"/></svg>';
+    var DOOR_REPAIR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(45 12 12)"><rect x="9.6" y="1.8" width="4.8" height="8" rx="2"/><path d="M11 9.8h2v1.9h-2z"/><path d="M12 11.7v7.6"/><path d="M11.2 19.3h1.6L12 21.6z" fill="currentColor"/></g></svg>';
+    var DOOR_MORE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7.5" width="18" height="13" rx="2.6"/><path d="M8.5 7.5V5.6c0-.9.7-1.6 1.6-1.6h3.8c.9 0 1.6.7 1.6 1.6v1.9"/><path d="M12.9 10.4l-2.6 3.7h3.4l-2.6 3.7"/></svg>';
+    function vitrina() {
+      var door = function (i, id, icon, label, sub) {
+        return '<a class="door' + (i ? '' : ' main') + '" href="' + esc(homeHref(id)) + '" data-chap="' + id + '" style="--i:' + i + '">' + icon + '<b>' + label + '</b><span>' + sub + '</span></a>';
+      };
+      return '<section class="vitr" id="top" aria-labelledby="top-h">' + GARLAND + '<canvas class="hero-snow" aria-hidden="true"></canvas>' +
+        '<div class="wrap vitr-in"><div class="vitr-cat">' + perch('hero', 'perch-hero') + '</div>' +
+        '<div class="vitr-text"><h1 id="top-h">' + T('hero_h') + '</h1><p class="vitr-sub">' + T('hero_p') + '</p>' +
+        '<p class="status vitr-st" data-status="s"><i aria-hidden="true"></i><span>' + T('hours') + '</span></p>' +
+        '<nav class="doors" aria-label="' + T('doors_label') + '">' +
+        door(0, 'phones', DOOR_PHONE, T('door_phones'), T('door_phones_n', { n: inStock().length })) +
+        door(1, 'repair', DOOR_REPAIR, T('door_repair'), T('door_repair_s')) +
+        door(2, 'more', DOOR_MORE, T('door_more'), T('door_more_s')) +
+        '</nav></div></div></section>';
     }
     var WISH_ICON = {
       camera: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="9" cy="9" r="2.6"/><circle cx="9" cy="15.5" r="2.6"/><circle cx="15.3" cy="12.2" r="2.6"/></svg>',
@@ -255,44 +234,23 @@ var BS = (function () {
       mem: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2.5"/><path d="M9 2.5v2.5M12 2.5v2.5M15 2.5v2.5M9 19v2.5M12 19v2.5M15 19v2.5M2.5 9h2.5M2.5 15h2.5M19 9h2.5M19 15h2.5"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>'
     };
 
-    function hero() {
-      var list = sorted(inStock().filter(fresh), 'new');
-      if (!list.length) list = sorted(inStock(), 'new');
-      var u = list[0];
-      if (!u) return '';
-      var rail = list.slice(1, 9);
-      return '<section class="hero" style="--tint:' + tint(u) + '" aria-labelledby="hero-h"><div class="wrap hero-in">' +
-        '<div class="stage"><a class="hero-ex" href="' + esc(href(u)) + '" tabindex="-1" aria-hidden="true">' + exhibit(u, { tilt: 8, big: true, eager: true, cls: 'ex-hero' }) + '</a>' + perch('hero', 'perch-stage') + '<i class="ledge long" aria-hidden="true"></i></div>' +
-        '<div class="hero-text"><p class="kicker"><i class="dot" aria-hidden="true"></i>' + T('hero_kicker') + ', ' + esc(fmtDate(u.date)) + '</p>' +
-        '<h1 id="hero-h"><a href="' + esc(href(u)) + '">' + esc(u.model) + '</a></h1>' +
-        '<p class="hero-sub">' + esc([u.memory ? u.memory + '\u00a0GB' : '', u.color, u.battery != null ? t('card_battery').toLowerCase() + ' ' + u.battery + '%' : ''].filter(Boolean).join(', ')) + '</p>' +
-        '<div class="hero-cta"><button type="button" class="btn" data-want="' + esc(slug(u)) + '">' + T('cta_want') + '</button><a class="btn ghost" href="' + esc(href(u)) + '">' + T('cta_details') + '</a></div></div></div>' +
-        (rail.length ? '<div class="rail-wrap"><div class="wrap"><h2 class="rail-h">' + T('rail_title') + '</h2></div><div class="rail" id="rail">' +
-          rail.map(function (r) {
-            return '<a class="rail-item" href="' + esc(href(r)) + '" style="--tint:' + tint(r) + '"><span class="rail-ph">' + photo(r) + '</span><span class="rail-t"><b>' + esc(short(r)) + '</b><span class="num">' + esc((r.memory ? r.memory + ' GB, ' : '') + money(uah(r.price_usd))) + '</span></span></a>';
-          }).join('') + '</div></div>' : '') +
-        '</section>';
-    }
-
     function phones(state) {
-      state = state || { filter: 'all', q: '', sort: 'new' };
-      var all = inStock();
-      var count = function (f) { return all.filter(function (u) { return f === 'all' ? true : f === '14' ? u.family <= 14 : String(u.family) === f; }).length; };
-      var chips = [['all', t('chip_all')], ['17', '17'], ['16', '16'], ['15', '15'], ['14', t('chip_14_older')]].map(function (c) {
-        var n = count(c[0]);
-        return '<button type="button" class="chip" data-f="' + c[0] + '" aria-pressed="' + (state.filter === c[0]) + '"' + (n ? '' : ' disabled') + '>' + esc(c[1]) + ' <span class="n">' + n + '</span></button>';
-      }).join('');
+      state = state || {};
+      var all = inStock(), br = budgetRange(), b = budgetOf(state), w = state.wants || {}, n = filtered(state).length, val = b || br.max;
       return '<section class="sec" id="phones" aria-labelledby="ph-h"><div class="wrap">' +
         '<div class="sec-head"><div><h2 id="ph-h">' + T('list_title') + ' <sup class="cnt">' + all.length + '</sup></h2></div></div>' +
-        '<div class="controls"><div class="search" id="searchBox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>' +
-        '<label class="sr" for="q">' + T('search_label') + '</label><input id="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="' + T('search_placeholder') + '" value="' + esc(state.q) + '"></div>' +
-        '<div class="chips" role="group" id="chips">' + chips +
-        '<button type="button" class="chip sort" id="sortBtn" aria-label="' + esc(t('sort_label') + ': ' + t(state.sort === 'new' ? 'sort_new' : 'sort_cheap')) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M17 20V4M13.5 7.5 17 4l3.5 3.5"/></svg><span>' + T(state.sort === 'new' ? 'sort_new' : 'sort_cheap') + '</span></button></div></div>' +
+        '<form class="pick" onsubmit="return false"><div class="pick-b">' +
+        '<label class="f-lab" for="fBudget"><span>' + T('budget') + '</span><output id="fOut" class="num">' + esc(budgetText(b)) + '</output></label>' +
+        '<input type="range" id="fBudget" min="' + br.min + '" max="' + br.max + '" step="1000" value="' + val + '" style="--p:' + ((val - br.min) / Math.max(1, br.max - br.min) * 100).toFixed(1) + '%"></div>' +
+        '<div class="f-wants" role="group" aria-label="' + T('find_wants') + '">' + WANTS.map(function (k) {
+          return '<button type="button" class="want-chip" data-wish="' + k + '" aria-pressed="' + !!w[k] + '">' + WISH_ICON[k] + '<span>' + T('wish_' + k) + '</span></button>';
+        }).join('') + '</div>' +
+        '<p class="pick-n" id="pickN" aria-live="polite"' + (interacting(state) ? '' : ' hidden') + '>' + T('pick_n', { n: n, all: all.length }) + '</p></form>' +
         swatches(state) +
         '<div class="grid' + (clipOn(state) ? ' clip' : '') + '" id="grid">' + gridHTML(state) + '</div>' +
-        '<div class="more-row"><button type="button" class="btn ghost" id="moreBtn"' + (clipOn(state) ? '' : ' hidden') + '>' + esc(t('show_all', { n: filtered(state).length })) + '</button></div>' +
-        '<div class="empty" id="empty" hidden><h3>' + T('empty_title') + '</h3><p>' + T('empty_text') + '</p><a class="btn" id="emptyCta" target="_blank" rel="noopener" href="' + tgLink() + '">' + T('empty_cta') + '</a></div>' +
-        '<div class="sold-wrap" id="soldWrap"' + (C.sold.length ? '' : ' hidden') + '><h3>' + T('sold_title') + '</h3><div class="grid">' + C.sold.map(card).join('') + '</div></div>' +
+        '<div class="more-row"><button type="button" class="btn ghost" id="moreBtn"' + (clipOn(state) ? '' : ' hidden') + '>' + esc(t('show_all', { n: n })) + '</button></div>' +
+        '<div class="f-empty" id="empty"' + (n ? ' hidden' : '') + '>' + emptyHTML(state) + '</div>' +
+        '<div class="sold-wrap" id="soldWrap"' + (C.sold.length ? '' : ' hidden') + '><h3>' + T('sold_title') + '</h3><div class="grid">' + C.sold.map(function (u) { return card(u); }).join('') + '</div></div>' +
         '</div></section>';
     }
     function swatches(state) {
@@ -304,15 +262,23 @@ var BS = (function () {
       }).join('') + '</div>';
     }
     function filtered(state) {
-      return sorted(inStock().filter(function (u) {
-        if (state.filter !== 'all') { if (state.filter === '14' ? u.family > 14 : String(u.family) !== state.filter) return false; }
-        if (state.color && u.color !== state.color) return false;
-        return typeof BSParse === 'undefined' || BSParse.matches(u, state.q);
-      }), state.sort);
+      state = state || {};
+      var w = state.wants || {}, b = budgetOf(state);
+      var c = inStock().filter(function (u) { return (!b || uah(u.price_usd) <= b) && (!state.color || u.color === state.color); });
+      if (w.camera && c.some(isPro)) c = c.filter(isPro);
+      if (w.big && c.some(isBig)) c = c.filter(isBig);
+      if (w.mem && c.some(function (u) { return u.memory >= 256; })) c = c.filter(function (u) { return u.memory >= 256; });
+      if (!interacting(state)) return sorted(c, 'new');
+      var bud = b || budgetRange().max;
+      return c.sort(function (x, y) { return score(y, w, bud) - score(x, w, bud); });
     }
     var CLIP_MIN = 9;
-    function clipOn(state) { state = state || { filter: 'all', q: '' }; return !state.open && state.filter === 'all' && !(state.q || '').trim() && !state.color && filtered(state).length >= CLIP_MIN; }
-    function gridHTML(state) { return filtered(state || { filter: 'all', q: '', sort: 'new' }).map(card).join(''); }
+    function clipOn(state) { state = state || {}; return !state.open && !interacting(state) && !state.color && filtered(state).length >= CLIP_MIN; }
+    function gridHTML(state) { var l = filtered(state), why = whys(l, state); return l.map(function (u, i) { return card(u, why[i]); }).join(''); }
+    function emptyHTML(state) {
+      var b = budgetOf(state), msg = b ? t('msg_find', { budget: money(b) }) : t('empty_msg', { q: 'iPhone' });
+      return '<p>' + (b ? T('find_empty', { budget: money(b) }) : T('empty_text')) + '</p><a class="btn" target="_blank" rel="noopener" href="' + esc(tgLink(msg)) + '">' + T('find_order') + '</a>';
+    }
 
     /* ---------- Ремонт ---------- */
     var SVC = ['display', 'battery', 'back', 'housing'];
@@ -432,7 +398,7 @@ var BS = (function () {
         '<a class="btn ghost" href="https://www.google.com/maps/search/?api=1&amp;query=%D0%9C%D0%B0%D1%80%D1%96%D1%83%D0%BF%D0%BE%D0%BB%D1%8C%D1%81%D1%8C%D0%BA%D0%B0+47+%D0%9C%D0%B8%D0%BA%D0%BE%D0%BB%D0%B0%D1%97%D0%B2" target="_blank" rel="noopener">' + T('btn_route') + '</a></div></div></div></div></section>';
     }
     function home(state) {
-      return header() + '<main id="main">' + finder(state && state.finder) + phones(state && state.list) + repair(state && state.repair) + more() + contacts() + '</main>' + footer();
+      return header() + '<main id="main">' + vitrina() + phones(state && state.list) + repair(state && state.repair) + more() + contacts() + '</main>' + footer();
     }
 
     /* ---------- Сторінка телефону ---------- */
@@ -464,7 +430,7 @@ var BS = (function () {
         '<p class="note">' + esc(u.warranty ? t('warranty_' + u.warranty) : warrantyText()) + '. ' + esc(t('detail_price_note', { rate: rateLabel() })) + '</p>' +
         (u.post ? '<button type="button" class="tg-post" data-video="' + u.post + '"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>' + T('tg_video') + '</button>' : '') +
         '</div></article>' +
-        (sim.length ? '<section class="sec similar" aria-labelledby="sm-h"><div class="wrap"><div class="sec-head"><h2 id="sm-h">' + T('similar_title') + '</h2></div><div class="grid">' + sim.map(card).join('') + '</div></div></section>' : '') +
+        (sim.length ? '<section class="sec similar" aria-labelledby="sm-h"><div class="wrap"><div class="sec-head"><h2 id="sm-h">' + T('similar_title') + '</h2></div><div class="grid">' + sim.map(function (x) { return card(x); }).join('') + '</div></div></section>' : '') +
         '</main>' + footer();
     }
     function serp(title, url, desc) {
@@ -476,7 +442,7 @@ var BS = (function () {
     return {
       t: t, T: T, nb: nb, esc: esc, money: money, uah: uah, fresh: fresh, fmtDate: fmtDate, rateLabel: rateLabel, slug: slug, href: href, tint: tint,
       tag: tag, card: card, home: home, product: product, repair: repair, gridHTML: gridHTML, filtered: filtered, seo: seo, serp: serp, wantText: wantText,
-      tgLink: tgLink, bySlug: bySlug, perch: perch, clipOn: clipOn, CAT_MARK: CAT_MARK, finder: finder, finderResults: finderResults, budgetRange: budgetRange, pick: pick, inStock: inStock, footer: footer, header: header, img: img, genOf: genOf, cfg: C
+      tgLink: tgLink, bySlug: bySlug, perch: perch, clipOn: clipOn, CAT_MARK: CAT_MARK, budgetRange: budgetRange, budgetText: budgetText, budgetOf: budgetOf, interacting: interacting, emptyHTML: emptyHTML, inStock: inStock, footer: footer, header: header, img: img, genOf: genOf, cfg: C
     };
   }
   return { make: make, esc: esc, TINT: TINT };

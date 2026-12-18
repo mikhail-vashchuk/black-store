@@ -125,12 +125,12 @@ function main() {
   fs.writeFileSync(path.join(SITE, '.nojekyll'), '');
   const css = rd('src/style.css');
   fs.writeFileSync(path.join(SITE, 'assets', 'style.css'), css.replace('/*__FONTS__*/', fontCss(false)));
-  ['parser.js', 'core.js', 'sound.js', 'client.js'].forEach(f => fs.copyFileSync(path.join(ROOT, 'src', f), path.join(SITE, 'assets', f)));
+  ['core.js', 'sound.js', 'client.js'].forEach(f => fs.copyFileSync(path.join(ROOT, 'src', f), path.join(SITE, 'assets', f)));
   fs.copyFileSync(path.join(ROOT, 'cat', 'cat3d.bundle.js'), path.join(SITE, 'assets', 'cat3d.js'));
   fs.copyFileSync(path.join(ROOT, 'cat', 'cat.bin'), path.join(SITE, 'assets', 'cat.bin'));
   ['cat.png'].forEach(f => { if (fs.existsSync(path.join(ROOT, 'cat', f))) fs.copyFileSync(path.join(ROOT, 'cat', f), path.join(SITE, 'assets', f)); });
   const siteCss = `<link rel="preload" href="${BASE}fonts/${FONTS[0][0]}" as="font" type="font/woff2" crossorigin>\n<link rel="stylesheet" href="${BASE}assets/style.css?v=${ver(path.join(SITE, 'assets', 'style.css'))}">\n<link rel="preload" href="${BASE}assets/${CAT_PNG}" as="image">\n<link rel="preload" href="${BASE}assets/cat3d.js?v=${ver(path.join(SITE, 'assets', 'cat3d.js'))}" as="script">\n<link rel="preload" href="${BASE}assets/cat.bin?v=${ver(path.join(SITE, 'assets', 'cat.bin'))}" as="fetch" crossorigin>`;
-  const siteJs = ['parser.js', 'core.js', 'sound.js', 'client.js'].map(f => `<script src="${BASE}assets/${f}?v=${ver(path.join(SITE, 'assets', f))}"></script>`).join('\n');
+  const siteJs = ['core.js', 'sound.js', 'client.js'].map(f => `<script src="${BASE}assets/${f}?v=${ver(path.join(SITE, 'assets', f))}"></script>`).join('\n');
   const R = renderer('site');
   fs.writeFileSync(path.join(SITE, 'index.html'), page({ mode: 'site', R, css: siteCss, scripts: siteJs, page: { type: 'home' } }));
   const urls = [SITE_URL];
@@ -148,7 +148,7 @@ function main() {
   const demoUnits = units.units.map(u => u.noimg ? Object.assign({}, u) : Object.assign({}, u, { img: 'data:image/webp;base64,' + b64(path.join(IMG_DIR, 'u-' + u.post + '.webp')) }));
   const RD = BS.make(Object.assign({}, renderer('demo').cfg, { units: demoUnits }));
   const demoCss = '<style>\n' + css.replace('/*__FONTS__*/', fontCss(true)) + '\n</style>';
-  const demoJs = '<script>\n' + rd('cat/cat3d.bundle.js').replace(/<\/script/g, '<\\/script') + '\n</script>\n<script>\n' + ['parser.js', 'core.js', 'sound.js', 'client.js'].map(f => rd('src/' + f)).join('\n;\n') + '\n</script>';
+  const demoJs = '<script>\n' + rd('cat/cat3d.bundle.js').replace(/<\/script/g, '<\\/script') + '\n</script>\n<script>\n' + ['core.js', 'sound.js', 'client.js'].map(f => rd('src/' + f)).join('\n;\n') + '\n</script>';
   const catPngPath = path.join(ROOT, 'cat', CAT_PNG);
   const dhtml = page({ mode: 'demo', R: RD, css: demoCss, scripts: demoJs, page: { type: 'home' }, extraData: { units: demoUnits, catBin: b64(path.join(ROOT, 'cat', 'cat.bin')), catPng: fs.existsSync(catPngPath) ? 'data:image/png;base64,' + b64(catPngPath) : null } });
   fs.writeFileSync(path.join(DIST, 'BLACK STORE demo.html'), dhtml);
