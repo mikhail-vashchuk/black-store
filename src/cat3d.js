@@ -3,7 +3,7 @@ import {
   WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, BufferGeometry, BufferAttribute, Float32BufferAttribute,
   MeshPhysicalMaterial, MeshStandardMaterial, MeshBasicMaterial, SphereGeometry, TorusGeometry, CylinderGeometry, PlaneGeometry,
   TubeGeometry, CatmullRomCurve3, Vector3, Color, CanvasTexture, DirectionalLight, HemisphereLight, PMREMGenerator,
-  ACESFilmicToneMapping, SRGBColorSpace, DoubleSide, MathUtils, Shape, ExtrudeGeometry, ShaderMaterial, ConeGeometry
+  ACESFilmicToneMapping, SRGBColorSpace, DoubleSide, MathUtils, Shape, ExtrudeGeometry, ShaderMaterial, ConeGeometry, LatheGeometry, Vector2, Quaternion
 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
@@ -124,52 +124,61 @@ class Tail {
 }
 
 /* Хутро: кілька напівпрозорих оболонок над тілом — волосинки ловлять світло на краях */
-const FUR_N = 14, FUR_LEN = 0.0118;
+const FUR_N = 10, FUR_LEN = 0.012;
 const furMats = [];
 for (let i = 1; i <= FUR_N; i++) {
   furMats.push(new ShaderMaterial({
     uniforms: { uK: { value: i / FUR_N }, uLen: { value: FUR_LEN }, uScale: { value: 1 }, uRim: { value: new Color(0xfff1d8) }, uKey: { value: new Vector3(1.6, 2.4, 3).normalize() }, uBack: { value: new Vector3(-2.6, 1.9, -2.4).normalize() }, uBack2: { value: new Vector3(2.6, 1.2, -2.2).normalize() }, uLight: { value: 0 } },
     vertexShader: `uniform float uK; uniform float uLen; varying vec3 vN; varying vec3 vW; varying vec3 vP;
       uniform float uScale;
-      void main(){ vec3 p = position + normal * uLen * uScale * uK; p.y -= uLen * 0.55 * uK * uK; vP = position;
+      void main(){ vec3 p = position + normal * uLen * uScale * uK; p.y -= uLen * 0.45 * uK * uK; vP = position;
         vec4 w = modelMatrix * vec4(p, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal);
         gl_Position = projectionMatrix * viewMatrix * w; }`,
-    // пасма: круглі, звужуються до кінчика; світло вздовж волосинки (Kajiya-Kay), без «піщаного» зерна
     fragmentShader: `uniform float uK; uniform vec3 uRim; uniform vec3 uKey; uniform vec3 uBack; uniform vec3 uBack2; uniform float uLight;
       varying vec3 vN; varying vec3 vW; varying vec3 vP;
       float h(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-      float vn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-        return mix(mix(mix(h(i), h(i + vec3(1,0,0)), f.x), mix(h(i + vec3(0,1,0)), h(i + vec3(1,1,0)), f.x), f.y),
-                   mix(mix(h(i + vec3(0,0,1)), h(i + vec3(1,0,1)), f.x), mix(h(i + vec3(0,1,1)), h(i + vec3(1,1,1)), f.x), f.y), f.z); }
       void main(){
-        mat3 rot = mat3(0.80, 0.36, -0.48, -0.60, 0.48, -0.64, 0.0, 0.80, 0.60);
-        float n = 0.62 * vn(vP * 210.0) + 0.38 * vn(rot * vP * 470.0 + 17.0);
-        n = clamp((n - 0.18) / 0.72, 0.0, 1.0);
-        float w = max(fwidth(n) * 0.9, 0.02);
-        float a = smoothstep(uK - w, uK + w, n) * (1.0 - 0.45 * uK);
-        if (a < 0.02) discard;
-        vec3 c = floor(vP * 210.0);
+        float n = h(floor(vP * 290.0)) * 0.62 + h(floor(vP * 95.0)) * 0.38;
+        float len = 0.55 + 0.45 * h(floor(vP * 290.0) + 7.0);
+        if (n < uK * 0.98 + 0.06 || uK > len) discard;
         vec3 N = normalize(vN), V = normalize(cameraPosition - vW);
-        vec3 T = normalize(cross(N, vec3(0.0, 0.0, 1.0)) + vec3(0.0, -0.6, 0.0));
-        float rim = pow(1.0 - max(dot(N, V), 0.0), 2.2);
-        float dif = max(dot(N, uKey), 0.0) * 0.75 + 0.25;
+        float rim = pow(1.0 - max(dot(N, V), 0.0), 2.4);
+        float dif = max(dot(N, uKey), 0.0);
         float back = max(dot(N, uBack), 0.0) + 0.7 * max(dot(N, uBack2), 0.0);
-        vec3 H = normalize(uKey + V); float th = dot(T, H);
-        float spec = pow(sqrt(max(0.0, 1.0 - th * th)), 26.0);
-        float ao = mix(0.28, 1.0, smoothstep(0.0, 0.85, uK));
-        float tone = 0.9 + 0.2 * vn(vP * 28.0) + 0.06 * n;
-        vec3 col = vec3(0.007) + vec3(0.017) * dif + vec3(0.022) * uLight * dif;
-        col += vec3(0.045, 0.040, 0.034) * spec * uK * (0.6 + 0.4 * uLight);
-        col += uRim * (0.045 * rim + 0.22 * back * rim) * (0.35 + 0.65 * uK);
-        col *= ao * tone;
-        col += vec3(0.016, 0.009, 0.004) * uK * uK * (0.4 + rim);
-        gl_FragColor = vec4(pow(col, vec3(1.0 / 2.2)), a);
-      }`,
-    transparent: true, depthWrite: false
+        vec3 col = vec3(0.006) + vec3(0.016) * dif + uRim * (0.05 * rim + 0.20 * back * rim) + vec3(0.02) * uLight * dif;
+        col *= mix(0.35, 1.15, uK);
+        col += vec3(0.018, 0.010, 0.004) * uK * uK * (0.4 + rim);
+        gl_FragColor = vec4(pow(col, vec3(1.0 / 2.2)), 1.0);
+      }`
   }));
 }
 function addFur(parent, geo, mesh, scale) {
   furMats.forEach((m0, i) => { const m = scale ? m0.clone() : m0; if (scale) { m.uniforms = Object.assign({}, m0.uniforms, { uScale: { value: scale } }); } const sh = new Mesh(geo, m); sh.position.copy(mesh.position); sh.rotation.copy(mesh.rotation); sh.scale.copy(mesh.scale); sh.renderOrder = 1 + i; sh.frustumCulled = false; parent.add(sh); });
+}
+
+function hatGeometry() {
+  /* вигнутий конус: кільця вздовж кривої, радіус зменшується до кінчика */
+  const curve = new CatmullRomCurve3([new Vector3(0, 0, 0), new Vector3(0.006, 0.07, -0.004), new Vector3(0.03, 0.13, -0.02), new Vector3(0.085, 0.155, -0.05), new Vector3(0.125, 0.12, -0.07)]);
+  const SEG = 40, RAD = 22, pos = [], idx = [];
+  const frames = curve.computeFrenetFrames(SEG, false);
+  for (let i = 0; i <= SEG; i++) {
+    const k = i / SEG, c = curve.getPointAt(k), r = 0.064 * Math.pow(1 - k, 0.85) + 0.004;
+    const N = frames.normals[i], B = frames.binormals[i];
+    for (let j = 0; j <= RAD; j++) {
+      const a = j / RAD * Math.PI * 2, cs = Math.cos(a), sn = Math.sin(a);
+      const wob = 1 + 0.04 * Math.sin(a * 3 + k * 6) * k;
+      pos.push(c.x + r * wob * (cs * N.x + sn * B.x), c.y + r * wob * (cs * N.y + sn * B.y), c.z + r * wob * (cs * N.z + sn * B.z));
+    }
+  }
+  for (let i = 0; i < SEG; i++) for (let j = 0; j < RAD; j++) { const a = i * (RAD + 1) + j, b = a + RAD + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+  const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  return { geo: g, tip: curve.getPointAt(1) };
+}
+function fuzzTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  x.fillStyle = '#f2eee6'; x.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 2600; i++) { const v = 200 + Math.random() * 55; x.fillStyle = `rgba(${v},${v - 4},${v - 12},.55)`; x.fillRect(Math.random() * 128, Math.random() * 128, 1 + Math.random() * 2, 1); }
+  const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; return t;
 }
 
 export function createCat(canvas, buf, meta, opts = {}) {
@@ -261,6 +270,19 @@ export function createCat(canvas, buf, meta, opts = {}) {
     head.add(new Mesh(new TubeGeometry(new CatmullRomCurve3(pts), 6, 0.0009, 4), whMat));
   }
 
+  /* новорічний ковпак — лише в сезон (з 1 грудня до 14 січня), вмикає сторінка */
+  const hat = new Group(); hat.position.set(-0.012, 0.215, -0.02); hat.rotation.set(-0.18, 0.1, 0.3); hat.visible = !!opts.hat; head.add(hat);
+  {
+    const H = hatGeometry();
+    const velvet = new MeshPhysicalMaterial({ color: 0x9e1020, roughness: 0.78, sheen: 1, sheenRoughness: 0.45, sheenColor: new Color(0xff8a8a), envMapIntensity: 0.25 });
+    const cone = new Mesh(H.geo, velvet); hat.add(cone);
+    const fz = fuzzTex(); fz.wrapS = fz.wrapT = 1000;
+    const furWhite = new MeshPhysicalMaterial({ color: 0xffffff, map: fz, roughness: 1, sheen: 1, sheenColor: new Color(0xffffff), sheenRoughness: 0.8, envMapIntensity: 0.35 });
+    const brim = new Mesh(new TorusGeometry(0.066, 0.021, 16, 48), furWhite); brim.rotation.x = Math.PI / 2; brim.scale.set(1, 1, 0.85); hat.add(brim);
+    const pom = new Mesh(new SphereGeometry(0.024, 24, 18), furWhite); pom.position.copy(H.tip); hat.add(pom);
+    hat.userData.pom = pom; hat.userData.tip = H.tip.clone();
+  }
+
   /* реквізит: жовта викрутка для ремонту */
   const props = {};
   const sd = new Group();
@@ -275,7 +297,7 @@ export function createCat(canvas, buf, meta, opts = {}) {
   /* ---------- поведінка ---------- */
   const S = {
     t: 0, yaw: 0, pitch: 0, tyaw: 0, tpitch: 0, eyeX: 0, eyeY: 0, blink: 0, blinkT: 2 + Math.random() * 3, slow: 0,
-    sleep: 0, sleepTo: 0, jump: null, purr: 0, active: true, last: 0, theme: opts.theme || 'dark', lookOverride: null, idleLook: 0, tilt: 0, tiltDir: 1
+    sleep: 0, sleepTo: 0, jump: null, purr: 0, active: true, last: 0, theme: opts.theme || 'dark', lookOverride: null, idleLook: 0, tilt: 0, tiltDir: 1, happy: 0
   };
 
   function setSize(w, h) { renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
@@ -287,6 +309,13 @@ export function createCat(canvas, buf, meta, opts = {}) {
     S.lookOverride = { yaw: MathUtils.clamp(Math.atan2(dx, D), -0.62, 0.62), pitch: MathUtils.clamp(Math.atan2(-dy, D * 1.2), -0.3, 0.32) };
   }
   function curious() { if (S.tilt < 0.3) { S.tilt = 1; S.tiltDir = Math.random() < 0.5 ? -1 : 1; } ears.forEach(e => { e.flick = Math.max(e.flick, 0.6); }); }
+  function setHat(on) { hat.visible = !!on; }
+  /* привітання: стрибок, хвіст трубою, повільне «котяче» кліпання і нахил голови */
+  function greet() {
+    S.sleepTo = 0; S.happy = 3.2; jump(620, 1);
+    setTimeout(() => { S.slow = 1; }, 760);
+    setTimeout(() => { curious(); }, 1500);
+  }
   function blink(slow) { if (slow) S.slow = 1; else S.blink = 1; }
   function setTheme(th) { S.theme = th; furMats.forEach(m => m.uniforms.uLight.value = th === 'light' ? 1 : 0); dilateTo = th === 'light' ? 0.08 : 0.95; if (opts.manual) { dilate = dilateTo; drawIris(irisC, dilate); irisTex.needsUpdate = true; renderOnce(); } }
   function setSleep(on) { S.sleepTo = on ? 1 : 0; }
@@ -343,7 +372,9 @@ export function createCat(canvas, buf, meta, opts = {}) {
     }
     /* зіниці */
     if (Math.abs(dilate - dilateTo) > 0.01) { dilate = ease(dilate, dilateTo, Math.min(1, dt * 2.5)); drawIris(irisC, dilate); irisTex.needsUpdate = true; }
-    tail.update(t * (S.sleep > .5 ? 0.4 : 1), lift);
+    S.happy = Math.max(0, S.happy - dt);
+    tail.update(t * (S.sleep > .5 ? 0.4 : 1), Math.max(lift, Math.min(1, S.happy) * 0.9));
+    if (hat.visible) { const sw = Math.sin(t * 1.7) * 0.04 + head.rotation.z * -0.5; hat.userData.pom.position.set(hat.userData.tip.x + sw * 0.03, hat.userData.tip.y - Math.abs(sw) * 0.01, hat.userData.tip.z); }
     tagPivot.rotation.x = Math.sin(t * 2.1) * 0.05 + tilt * 0.6;
   }
 
@@ -354,13 +385,13 @@ export function createCat(canvas, buf, meta, opts = {}) {
     raf = requestAnimationFrame(loop);
     now = now || performance.now();
     /* у спокої — 30 кадрів на секунду, у русі — 60: економимо батарею телефона */
-    if (!S.jump && S.purr <= 0 && S.tilt <= 0 && S.lastR && now - S.lastR < 30) return;
+    if (!S.jump && S.purr <= 0 && S.tilt <= 0 && S.happy <= 0 && S.lastR && now - S.lastR < 30) return;
     const dt = S.last ? Math.min(0.05, (now - S.last) / 1000) : 0.016; S.last = now; S.lastR = now;
     step(dt); renderer.render(scene, cam);
   }
   function renderOnce(t) { if (t != null) S.t = t; step(0.016); renderer.render(scene, cam); }
   if (!opts.manual) loop();
-  return { setSize, lookAt, curious, blink, setTheme, setSleep, tap, jump, setProp, groundPoint, setActive, renderOnce, renderer, state: S };
+  return { setSize, lookAt, curious, greet, setHat, blink, setTheme, setSleep, tap, jump, setProp, groundPoint, setActive, renderOnce, renderer, state: S };
 }
 
 window.BSCat = { createCat };

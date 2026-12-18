@@ -134,6 +134,7 @@ var BS = (function () {
         '<nav class="nav" aria-label="BLACK STORE">' + chapLinks() + '</nav>' +
         '<div class="tools"><div class="langs" role="group" aria-label="' + T('lang_label') + '">' +
         ['uk', 'ru', 'en'].map(function (l) { return '<button type="button" data-lang="' + l + '" aria-pressed="' + (l === C.lang) + '">' + (l === 'uk' ? 'UA' : l.toUpperCase()) + '</button>'; }).join('') + '</div>' +
+        '<button type="button" class="icon-btn snd" id="sndBtn" aria-pressed="true" aria-label="' + T('sound_label') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="w1" d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path class="w2" d="M18.3 6.6a7.6 7.6 0 0 1 0 10.8"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>' +
         '<button type="button" class="icon-btn" id="themeBtn" aria-label="' + T('theme_to_light') + '"><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>' +
         '<a class="icon-btn tg" href="https://t.me/' + TG + '" target="_blank" rel="noopener" aria-label="Telegram"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.6 4.2 2.9 11.4c-1.3.5-1.3 1.2-.2 1.5l4.8 1.5 1.8 5.6c.2.6.4.8.8.8s.6-.2.9-.5l2.3-2.2 4.8 3.5c.9.5 1.5.2 1.7-.8l3.1-14.7c.3-1.3-.5-1.9-1.3-1.5zM9.2 14.1l9-5.7c.4-.3.8-.1.5.2l-7.4 6.7-.3 3.2-1.8-4.4z"/></svg></a>' +
         '</div></div><nav class="chaps" aria-label="BLACK STORE"><div class="chaps-in">' + chapLinks() + '</div></nav></header>';
@@ -141,8 +142,8 @@ var BS = (function () {
     var CHAPS = [['finder', 'nav_find'], ['phones', 'nav_phones'], ['repair', 'nav_repair'], ['more', 'nav_more_s'], ['contacts', 'nav_contacts']];
     function chapLinks() { return CHAPS.map(function (c) { return '<a href="' + esc(homeHref(c[0])) + '" data-chap="' + c[0] + '">' + T(c[1]) + '</a>'; }).join(''); }
     function footer() {
-      return '<footer class="foot"><div class="wrap ft"><div class="ft-brand">' + CAT_MARK + '<div><p class="tagline">' + T('footer_tagline') + '</p><p>' + esc(t('footer_rate', { rate: rateLabel() })) + '</p></div></div>' +
-        '<div class="ft-links"><a href="https://t.me/black_store_mk" target="_blank" rel="noopener">Telegram</a><a href="https://www.instagram.com/black_store_mk/" target="_blank" rel="noopener">Instagram</a></div></div></footer>';
+      return '<footer class="foot"><div class="wrap ft"><div class="ft-brand">' + CAT_MARK + '<div><p class="tagline">' + T('footer_tagline') + '</p><p>' + esc(t('footer_rate', { rate: rateLabel() })) + '</p><p class="ft-copy">© ' + String(C.today || '').slice(0, 4) + ' BLACK STORE, ' + T('city') + '</p></div></div>' +
+        '<div class="ft-links"><button type="button" class="ft-snd" data-snd="1" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="w1" d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path class="w2" d="M18.3 6.6a7.6 7.6 0 0 1 0 10.8"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>' + T('sound_label') + '</button><a href="https://t.me/black_store_mk" target="_blank" rel="noopener">Telegram</a><a href="https://www.instagram.com/black_store_mk/" target="_blank" rel="noopener">Instagram</a></div></div></footer>';
     }
     function fmtWhen(iso) {
       var d = new Date(iso), p = {};
@@ -241,7 +242,7 @@ var BS = (function () {
         '<p class="f-lab2">' + T('find_wants') + '</p><div class="f-wants">' + WANTS.map(function (k) {
           return '<button type="button" class="want-chip" data-wish="' + k + '" aria-pressed="' + !!fs.wants[k] + '">' + WISH_ICON[k] + '<span>' + T('wish_' + k) + '</span></button>';
         }).join('') + '</div>' +
-        '<div class="f-trade' + (fs.trade ? ' on' : '') + '"><label class="tg"><input type="checkbox" id="fTrade"' + (fs.trade ? ' checked' : '') + '><span><b>' + T('find_trade') + '</b><small>' + T('find_trade_hint') + '</small></span></label>' +
+        '<div class="f-trade' + (fs.trade ? ' on' : '') + '"><label class="tgl"><input type="checkbox" id="fTrade"' + (fs.trade ? ' checked' : '') + '><span><b>' + T('find_trade') + '</b><small>' + T('find_trade_hint') + '</small></span></label>' +
         '<label class="f-tm"' + (fs.trade ? '' : ' hidden') + '><span>' + T('find_trade_model') + '</span><select id="fTradeModel">' + models.map(function (m) { return '<option' + (m === (fs.trade || '13') ? ' selected' : '') + ' value="' + esc(m) + '">iPhone ' + esc(m) + '</option>'; }).join('') + '</select></label></div>' +
         '</form><div class="f-results" id="fResults" aria-live="polite">' + finderResults(fs) + '</div></div>' +
         '</div></section>';
@@ -392,12 +393,11 @@ var BS = (function () {
     }
     function more() {
       var tg = 'https://t.me/' + TG, a = function (href, label) { return '<a href="' + esc(href) + '" target="_blank" rel="noopener">' + label + '</a>'; };
-      var shot = function (src, name, price) { return '<figure class="shot"><img src="' + esc((C.shots || {})[src] || '') + '" alt="' + esc(name) + '" loading="lazy" width="640" height="560"><figcaption><span>' + esc(name) + '</span><b class="num">' + price + '</b></figcaption></figure>'; };
-      return '<section class="sec" id="more" aria-labelledby="mo-h"><div class="wrap"><div class="sec-head"><div><h2 id="mo-h">' + T('more_title') + '</h2></div></div>' +
-        '<div class="tiles">' +
-        '<article class="tile photo-tile dark" style="--glow:#FFCC00"><h3>' + T('more_stations_title') + '</h3><p>' + T('more_stations_text') + '</p><div class="shots">' + shot('st-sako.webp', 'SAKO Alpha-ESS, 1000\u00a0Вт, 2\u00a0кВт·год', money(33000)) + shot('st-marstek.webp', 'Marstek Venus-E, 5,12\u00a0кВт·год', money(62000)) + '</div>' + a(tg, T('more_cta')) + '</article>' +
-        '<article class="tile photo-tile dark" style="--glow:#D9A7B0"><h3>' + T('more_dyson_title') + '</h3><p>' + T('more_dyson_text') + '</p><div class="shots one"><figure class="shot"><img src="' + esc((C.shots || {})['dy-airwrap.webp'] || '') + '" alt="Dyson Airwrap i.d. Amber Silk, Patina/Topaz" loading="lazy" width="640" height="544"><figcaption><span>Airwrap i.d.: Amber Silk, Patina/Topaz</span></figcaption></figure></div>' + a(tg, T('more_cta')) + '</article>' +
-        tile('', '#C8622C', 'phone', T('more_new_title'), '<p>' + T('more_new_text') + '</p>', a(tgLink(t('msg_new')), T('more_new_cta'))) +
+      var thumb = function (src, alt) { var u = (C.shots || {})[src]; return u ? '<button type="button" class="thumb" data-photo="' + esc(u) + '" data-cap="' + esc(alt) + '" aria-label="' + esc(alt) + '"><img src="' + esc(u) + '" alt="" loading="lazy" width="96" height="84"></button>' : ''; };
+      return '<section class="sec" id="more" aria-labelledby="mo-h"><div class="wrap"><div class="sec-head"><div><h2 id="mo-h">' + T('more_title') + '</h2><p class="lead">' + T('more_lead') + '</p></div></div><div class="tiles">' +
+        tile('wide', '#C8622C', 'phone', T('more_new_title'), '<p>' + T('more_new_text') + '</p>', a(tgLink(t('msg_new')), T('more_new_cta'))) +
+        tile('', '#FFCC00', 'station', T('more_stations_title'), '<dl class="prices"><div><dt>SAKO Alpha-ESS, 2\u00a0кВт·год</dt><dd class="num">' + money(33000) + '</dd></div><div><dt>Marstek Venus-E, 5,12\u00a0кВт·год</dt><dd class="num">' + money(62000) + '</dd></div></dl><div class="thumbs">' + thumb('st-sako.webp', 'SAKO Alpha-ESS') + thumb('st-marstek.webp', 'Marstek Venus-E') + '</div>', a(tg, T('more_cta'))) +
+        tile('', '#D9A7B0', 'dyson', T('more_dyson_title'), '<p>' + T('more_dyson_text') + '</p><div class="thumbs">' + thumb('dy-airwrap.webp', 'Dyson Airwrap i.d.: Amber Silk, Patina/Topaz') + '</div>', a(tg, T('more_cta'))) +
         tile('cat-tile', '#5B7FB5', 'order', T('more_order_title'), '<p>' + T('more_order_text') + '</p>', a(tg, T('more_cta'))) +
         tile('', '#8FA98A', 'acc', T('more_acc_title'), '<p>' + T('more_acc_text') + '</p>', a(tg, T('more_cta'))) +
         '</div></div></section>';
@@ -416,7 +416,7 @@ var BS = (function () {
         '<pattern id="br" width="36" height="16" patternUnits="userSpaceOnUse"><path d="M0 15.5h36M18 0v8M0 8h36M0 0v8" stroke="#fff" stroke-opacity=".05" fill="none"/></pattern></defs>' +
         '<rect width="520" height="320" rx="18" fill="#17171a"/><rect width="520" height="320" rx="18" fill="url(#br)"/>' +
         '<g class="sign"><rect x="170" y="26" width="180" height="40" fill="none" stroke="#F4F4F1" stroke-width="1.6"/><text x="260" y="52" text-anchor="middle" fill="#F4F4F1" font-family="Montserrat Variable,Montserrat,sans-serif" font-size="15" letter-spacing="5">BLACK STORE</text>' +
-        '<path d="M298 76h18" stroke="#97968F"/><text x="350" y="80" text-anchor="end" fill="#97968F" font-family="Montserrat Variable,Montserrat,sans-serif" font-size="7" letter-spacing="3">SERVICE</text></g>' +
+        '<path d="M276 77.5h16" stroke="#97968F"/><text x="350" y="80" text-anchor="end" fill="#97968F" font-family="Montserrat Variable,Montserrat,sans-serif" font-size="7" letter-spacing="3" textLength="50" lengthAdjust="spacing">SERVICE</text></g>' +
         '<rect x="40" y="104" width="290" height="180" rx="4" fill="url(#gl)" stroke="#2c2c30" stroke-width="3"/>' +
         '<g class="lit"><rect x="40" y="104" width="290" height="180" rx="4" fill="url(#warm)"/>' + shelf(150) + shelf(206) + shelf(262) +
         ph(70, 124, '#C8622C') + ph(92, 124, '#33456A') + ph(114, 124, '#CFCFCB') + ph(150, 124, '#C7B08E') + ph(172, 124, '#2B2B2E') + ph(232, 124, '#C8622C') + ph(254, 124, '#DAD6CF') + ph(276, 124, '#33456A') +

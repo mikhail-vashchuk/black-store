@@ -232,7 +232,18 @@
   "nav_find": "Підбір",
   "nav_more_s": "Ще",
   "show_all": "Показати всі {n}",
-  "show_less": "Згорнути"
+  "show_less": "Згорнути",
+  "intro_place": "Миколаїв, вул. Маріупольська, 47",
+  "intro_title": "Вітаємо в BLACK STORE",
+  "intro_lead": "Вживані й нові iPhone, ремонт і техніка під замовлення.",
+  "intro_enter": "Зайти",
+  "intro_skip": "Пропустити",
+  "intro_continue": "Почнімо",
+  "sound_label": "Звук",
+  "cat_name": "Вуглик",
+  "cat_hello": "Привіт! Я {name}, кіт BLACK STORE. Підкажу, який iPhone узяти, і порахую ремонт.",
+  "more_lead": "Крім iPhone, у магазині є техніка для дому й краси та все, що привеземо під замовлення.",
+  "city": "Миколаїв"
  },
  "ru": {
   "meta_title": "Б/у iPhone в Николаеве | BLACK STORE",
@@ -466,7 +477,18 @@
   "nav_find": "Подбор",
   "nav_more_s": "Ещё",
   "show_all": "Показать все {n}",
-  "show_less": "Свернуть"
+  "show_less": "Свернуть",
+  "intro_place": "Николаев, ул. Мариупольская, 47",
+  "intro_title": "Добро пожаловать в BLACK STORE",
+  "intro_lead": "Б/у и новые iPhone, ремонт и техника под заказ.",
+  "intro_enter": "Зайти",
+  "intro_skip": "Пропустить",
+  "intro_continue": "Начнём",
+  "sound_label": "Звук",
+  "cat_name": "Уголёк",
+  "cat_hello": "Привет! Я {name}, кот BLACK STORE. Подскажу, какой iPhone взять, и посчитаю ремонт.",
+  "more_lead": "Кроме iPhone, в магазине есть техника для дома и красоты и всё, что привезём под заказ.",
+  "city": "Николаев"
  },
  "en": {
   "meta_title": "Pre-owned iPhones in Mykolaiv | BLACK STORE",
@@ -700,6 +722,17 @@
   "nav_find": "Finder",
   "nav_more_s": "More",
   "show_all": "Show all {n}",
-  "show_less": "Show fewer"
+  "show_less": "Show fewer",
+  "intro_place": "Mykolaiv, 47 Mariupolska St",
+  "intro_title": "Welcome to BLACK STORE",
+  "intro_lead": "Used and new iPhones, repairs and tech to order.",
+  "intro_enter": "Come in",
+  "intro_skip": "Skip",
+  "intro_continue": "Let’s start",
+  "sound_label": "Sound",
+  "cat_name": "Vuhlyk",
+  "cat_hello": "Hi! I’m {name}, the BLACK STORE cat. I’ll help you pick an iPhone and price a repair.",
+  "more_lead": "Besides iPhones, the store has tech for home and beauty, plus anything we can bring to order.",
+  "city": "Mykolaiv"
  }
 }
