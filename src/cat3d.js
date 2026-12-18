@@ -277,7 +277,7 @@ export function createCat(canvas, buf, meta, opts = {}) {
     ears.push({ g: ear, base: ear.rotation.z, sx, flick: 0 });
   }
   const irisC = irisCanvas(); const irisTex = new CanvasTexture(irisC); irisTex.colorSpace = SRGBColorSpace; irisTex.anisotropy = 4;
-  let dilate = opts.theme === 'light' ? 0.25 : 0.95, dilateTo = dilate; drawIris(irisC, dilate); irisTex.needsUpdate = true;
+  let dilate = opts.theme === 'light' ? 0.6 : 1, dilateTo = dilate; drawIris(irisC, dilate); irisTex.needsUpdate = true;
   const eyeMat = new MeshPhysicalMaterial({ map: irisTex, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.02, emissive: new Color(0xffc400), emissiveMap: irisTex, emissiveIntensity: 0.12 });
   const eyeGeo = new SphereGeometry(0.06, 48, 32); eyeGeo.rotateX(Math.PI / 2);
   const glintMat = new MeshBasicMaterial({ color: 0xffffff });
@@ -289,8 +289,8 @@ export function createCat(canvas, buf, meta, opts = {}) {
     const liner = new Mesh(new TorusGeometry(0.0605, 0.0055, 10, 48), new MeshPhysicalMaterial({ color: 0x050505, roughness: 0.4 }));
     liner.rotation.set(0, sxe * 0.12, 0); liner.position.z = 0.012; liner.scale.set(1.0, 0.98, 1); g.add(liner);
     /* відблиски не крутяться разом з оком — як справжнє світло на склі */
-    const g1 = new Mesh(new SphereGeometry(0.0125, 16, 12), glintMat); g1.position.set(-0.02 + sxe * 0.004, 0.024, 0.052); g1.scale.set(1, 1.1, 0.4); g.add(g1);
-    const g2 = new Mesh(new SphereGeometry(0.0062, 12, 10), glintMat); g2.position.set(0.019 + sxe * 0.003, -0.019, 0.055); g2.scale.set(1, 1, 0.4); g.add(g2);
+    const g1 = new Mesh(new SphereGeometry(0.016, 16, 12), glintMat); g1.position.set(-0.02 + sxe * 0.004, 0.024, 0.052); g1.scale.set(1, 1.1, 0.4); g.add(g1);
+    const g2 = new Mesh(new SphereGeometry(0.008, 12, 10), glintMat); g2.position.set(0.019 + sxe * 0.003, -0.019, 0.055); g2.scale.set(1, 1, 0.4); g.add(g2);
     eyes.push({ g, e, baseY: sxe * 0.12 });
   }
   /* носик пильно-рожевий, ротик «ω» */
@@ -298,10 +298,12 @@ export function createCat(canvas, buf, meta, opts = {}) {
   const noseGeo = new ExtrudeGeometry(noseShape, { depth: 0.008, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.005, bevelSegments: 4, curveSegments: 12 });
   const nose = new Mesh(noseGeo, new MeshPhysicalMaterial({ color: 0x7a4450, roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.2 }));
   nose.position.copy(H(0, 0.442, 0.2)); nose.rotation.x = -0.3; head.add(nose);
-  const mouthMat = new MeshStandardMaterial({ color: 0x4a3c40, roughness: 0.6 });
+  const mouthMat = new MeshStandardMaterial({ color: 0xc98a95, roughness: 0.5 });
   for (const sx of [-1, 1]) {
-    const pts = [0, 0.5, 1].map(k => H(sx * 0.024 * k, 0.418 - Math.sin(k * Math.PI) * 0.01 + k * 0.004, 0.214 - k * 0.006));
-    head.add(new Mesh(new TubeGeometry(new CatmullRomCurve3(pts), 10, 0.0022, 6), mouthMat));
+    const pts = [0, 0.5, 1].map(k => H(sx * 0.03 * k, 0.418 - Math.sin(k * Math.PI) * 0.012 + k * 0.01, 0.216 - k * 0.008));
+    head.add(new Mesh(new TubeGeometry(new CatmullRomCurve3(pts), 10, 0.0032, 6), mouthMat));
+    const blush = new Mesh(new SphereGeometry(0.03, 16, 12), new MeshBasicMaterial({ color: 0xe0708a, transparent: true, opacity: 0.45, depthWrite: false }));
+    blush.scale.set(1.2, 0.6, 0.3); blush.position.copy(H(sx * 0.128, 0.435, 0.172)); blush.rotation.y = sx * 0.6; head.add(blush);
   }
   head.add(new Mesh(new TubeGeometry(new CatmullRomCurve3([H(0, 0.43, 0.216), H(0, 0.418, 0.216)]), 2, 0.0022, 6), mouthMat));
   /* вуса */
@@ -479,7 +481,7 @@ export function createCat(canvas, buf, meta, opts = {}) {
     setTimeout(() => { curious(); }, 1500);
   }
   function blink(slow) { if (slow) S.slow = 1; else S.blink = 1; }
-  function setTheme(th) { S.theme = th; furMats.forEach(m => m.uniforms.uLight.value = th === 'light' ? 1 : 0); dilateTo = th === 'light' ? 0.08 : 0.95; if (opts.manual) { dilate = dilateTo; drawIris(irisC, dilate); irisTex.needsUpdate = true; renderOnce(); } }
+  function setTheme(th) { S.theme = th; furMats.forEach(m => m.uniforms.uLight.value = th === 'light' ? 1 : 0); dilateTo = th === 'light' ? 0.6 : 1; if (opts.manual) { dilate = dilateTo; drawIris(irisC, dilate); irisTex.needsUpdate = true; renderOnce(); } }
   function setSleep(on) { S.sleepTo = on ? 1 : 0; }
   function tap() { S.purr = 1.2; blink(true); dilate = Math.max(dilate, 0.9); drawIris(irisC, dilate); irisTex.needsUpdate = true; S.sleepTo = 0; }
   function jump(dur, dir) { S.jump = { t0: S.t, dur: dur / 1000, dir: dir || 1 }; }
