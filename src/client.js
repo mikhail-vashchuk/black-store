@@ -288,9 +288,9 @@
       };
       var bin = function () {
         if (D.catBin) { var b = atob(D.catBin), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); go(u.buffer); }
-        else fetch(D.base + 'assets/cat.bin').then(function (r) { return r.arrayBuffer(); }).then(go, function () { });
+        else fetch(D.base + 'assets/cat.bin?v=' + (D.vbin || '')).then(function (r) { return r.arrayBuffer(); }).then(go, function () { });
       };
-      if (window.BSCat) bin(); else { var sc = document.createElement('script'); sc.src = D.base + 'assets/cat3d.js'; sc.onload = bin; document.head.appendChild(sc); }
+      if (window.BSCat) bin(); else { var sc = document.createElement('script'); sc.src = D.base + 'assets/cat3d.js?v=' + (D.v3d || ''); sc.onload = bin; document.head.appendChild(sc); }
     }
     setInterval(function () {
       if (!api || document.hidden || performance.now() - pointerAt < 4000 || !box || !box.getBoundingClientRect().height) return;

@@ -34,6 +34,7 @@ function fontCss(inline) {
 }
 const safe = o => JSON.stringify(o).replace(/</g, '\\u003c');
 
+const ver = f => { try { return require('crypto').createHash('sha1').update(fs.readFileSync(f)).digest('hex').slice(0, 8); } catch (e) { return '0'; } };
 const SHOT_FILES = ['st-sako.webp', 'st-marstek.webp', 'dy-airwrap.webp'].filter(f => fs.existsSync(path.join(IMG_DIR, f)));
 function SHOTS(mode) { const o = {}; SHOT_FILES.forEach(f => { o[f] = mode === 'site' ? BASE + 'img/' + f : 'data:image/webp;base64,' + fs.readFileSync(path.join(IMG_DIR, f)).toString('base64'); }); return o; }
 const WINTER = (() => { const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Kyiv', month: 'numeric', day: 'numeric' }).formatToParts(new Date()); const m = +p.find(x => x.type === 'month').value, d = +p.find(x => x.type === 'day').value; return m === 12 || (m === 1 && d <= 14); })();
@@ -71,7 +72,7 @@ function page({ mode, R, u, css, scripts, page, extraData }) {
   const url = u ? SITE_URL + 'iphone/' + R.slug(u) + '/' : SITE_URL;
   const og = u && fs.existsSync(path.join(ROOT, 'og', R.slug(u) + '.jpg')) ? SITE_URL + 'og/' + R.slug(u) + '.jpg' : SITE_URL + 'og.jpg';
   const body = mode === 'demo' ? '' : (u ? R.product(u) : R.home());
-  const data = Object.assign({ mode, base: mode === 'site' ? BASE : '', siteUrl: SITE_URL, page, units: units.units, repair, i18n, rate: units.rate, today: units.today, fresh_days: units.fresh_days, warranty_days: units.warranty_days, synced_at: units.synced_at, catMeta: CAT_META, catPng: mode === 'site' ? BASE + 'assets/' + CAT_PNG : null, shots: SHOTS(mode) }, extraData || {});
+  const data = Object.assign({ mode, base: mode === 'site' ? BASE : '', siteUrl: SITE_URL, page, units: units.units, repair, i18n, rate: units.rate, today: units.today, fresh_days: units.fresh_days, warranty_days: units.warranty_days, synced_at: units.synced_at, catMeta: CAT_META, v3d: mode === 'site' ? ver(path.join(SITE, 'assets', 'cat3d.js')) : '', vbin: mode === 'site' ? ver(path.join(SITE, 'assets', 'cat.bin')) : '', catPng: mode === 'site' ? BASE + 'assets/' + CAT_PNG : null, shots: SHOTS(mode) }, extraData || {});
   const esc = BS.esc;
   const fav = mode === 'site' ? BASE + 'favicon.svg' : 'data:image/svg+xml;base64,' + Buffer.from(FAVICON).toString('base64');
   return `<!DOCTYPE html>
@@ -128,8 +129,8 @@ function main() {
   fs.copyFileSync(path.join(ROOT, 'cat', 'cat3d.bundle.js'), path.join(SITE, 'assets', 'cat3d.js'));
   fs.copyFileSync(path.join(ROOT, 'cat', 'cat.bin'), path.join(SITE, 'assets', 'cat.bin'));
   ['cat.png', 'cat-hat.png'].forEach(f => { if (fs.existsSync(path.join(ROOT, 'cat', f))) fs.copyFileSync(path.join(ROOT, 'cat', f), path.join(SITE, 'assets', f)); });
-  const siteCss = `<link rel="preload" href="${BASE}fonts/${FONTS[0][0]}" as="font" type="font/woff2" crossorigin>\n<link rel="stylesheet" href="${BASE}assets/style.css">\n<link rel="preload" href="${BASE}assets/${CAT_PNG}" as="image">\n<link rel="preload" href="${BASE}assets/cat3d.js" as="script">\n<link rel="preload" href="${BASE}assets/cat.bin" as="fetch" crossorigin>`;
-  const siteJs = ['parser.js', 'core.js', 'sound.js', 'client.js', 'intro.js'].map(f => `<script src="${BASE}assets/${f}"></script>`).join('\n');
+  const siteCss = `<link rel="preload" href="${BASE}fonts/${FONTS[0][0]}" as="font" type="font/woff2" crossorigin>\n<link rel="stylesheet" href="${BASE}assets/style.css?v=${ver(path.join(SITE, 'assets', 'style.css'))}">\n<link rel="preload" href="${BASE}assets/${CAT_PNG}" as="image">\n<link rel="preload" href="${BASE}assets/cat3d.js?v=${ver(path.join(SITE, 'assets', 'cat3d.js'))}" as="script">\n<link rel="preload" href="${BASE}assets/cat.bin?v=${ver(path.join(SITE, 'assets', 'cat.bin'))}" as="fetch" crossorigin>`;
+  const siteJs = ['parser.js', 'core.js', 'sound.js', 'client.js', 'intro.js'].map(f => `<script src="${BASE}assets/${f}?v=${ver(path.join(SITE, 'assets', f))}"></script>`).join('\n');
   const R = renderer('site');
   fs.writeFileSync(path.join(SITE, 'index.html'), page({ mode: 'site', R, css: siteCss, scripts: siteJs, page: { type: 'home' } }));
   const urls = [SITE_URL];
