@@ -3,7 +3,7 @@ import {
   WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, BufferGeometry, BufferAttribute, Float32BufferAttribute,
   MeshPhysicalMaterial, MeshStandardMaterial, MeshBasicMaterial, SphereGeometry, TorusGeometry, CylinderGeometry, PlaneGeometry,
   TubeGeometry, CatmullRomCurve3, Vector3, Color, CanvasTexture, DirectionalLight, HemisphereLight, PMREMGenerator,
-  ACESFilmicToneMapping, SRGBColorSpace, DoubleSide, MathUtils, Shape, ExtrudeGeometry
+  ACESFilmicToneMapping, SRGBColorSpace, DoubleSide, MathUtils, Shape, ExtrudeGeometry, ShaderMaterial, ConeGeometry
 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
@@ -123,6 +123,37 @@ class Tail {
   }
 }
 
+/* Хутро: кілька напівпрозорих оболонок над тілом — волосинки ловлять світло на краях */
+const FUR_N = 10, FUR_LEN = 0.012;
+const furMats = [];
+for (let i = 1; i <= FUR_N; i++) {
+  furMats.push(new ShaderMaterial({
+    uniforms: { uK: { value: i / FUR_N }, uLen: { value: FUR_LEN }, uScale: { value: 1 }, uRim: { value: new Color(0xfff1d8) }, uKey: { value: new Vector3(1.6, 2.4, 3).normalize() }, uBack: { value: new Vector3(-2.6, 1.9, -2.4).normalize() }, uBack2: { value: new Vector3(2.6, 1.2, -2.2).normalize() }, uLight: { value: 0 } },
+    vertexShader: `uniform float uK; uniform float uLen; varying vec3 vN; varying vec3 vW; varying vec3 vP;
+      uniform float uScale;
+      void main(){ vec3 p = position + normal * uLen * uScale * uK; p.y -= uLen * 0.45 * uK * uK; vP = position;
+        vec4 w = modelMatrix * vec4(p, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal);
+        gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `uniform float uK; uniform vec3 uRim; uniform vec3 uKey; uniform vec3 uBack; uniform vec3 uBack2; uniform float uLight;
+      varying vec3 vN; varying vec3 vW; varying vec3 vP;
+      float h(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+      void main(){
+        float n = h(floor(vP * 290.0));
+        if (n < uK * 0.98 + 0.06) discard;
+        vec3 N = normalize(vN), V = normalize(cameraPosition - vW);
+        float rim = pow(1.0 - max(dot(N, V), 0.0), 2.4);
+        float dif = max(dot(N, uKey), 0.0);
+        float back = max(dot(N, uBack), 0.0) + 0.7 * max(dot(N, uBack2), 0.0);
+        vec3 col = vec3(0.006) + vec3(0.016) * dif + uRim * (0.05 * rim + 0.20 * back * rim) + vec3(0.02) * uLight * dif;
+        col *= mix(0.35, 1.15, uK);
+        gl_FragColor = vec4(pow(col, vec3(1.0 / 2.2)), 1.0);
+      }`
+  }));
+}
+function addFur(parent, geo, mesh, scale) {
+  furMats.forEach((m0, i) => { const m = scale ? m0.clone() : m0; if (scale) { m.uniforms = Object.assign({}, m0.uniforms, { uScale: { value: scale } }); } const sh = new Mesh(geo, m); sh.position.copy(mesh.position); sh.rotation.copy(mesh.rotation); sh.scale.copy(mesh.scale); sh.renderOrder = 1 + i; sh.frustumCulled = false; parent.add(sh); });
+}
+
 export function createCat(canvas, buf, meta, opts = {}) {
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power', preserveDrawingBuffer: !!opts.preserve });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, opts.maxDpr || 2));
@@ -144,19 +175,19 @@ export function createCat(canvas, buf, meta, opts = {}) {
 
   const root = new Group(); scene.add(root);     // переміщення при стрибку
   const pose = new Group(); root.add(pose);      // присідання/витягування
-  const body = new Mesh(parts.body, fur); pose.add(body);
+  const body = new Mesh(parts.body, fur); pose.add(body); addFur(pose, parts.body, body);
 
   const shadowMat = new MeshBasicMaterial({ map: contactShadow(), transparent: true, depthWrite: false, opacity: 0.6 });
   const shadow = new Mesh(new PlaneGeometry(0.95, 0.75), shadowMat);
   shadow.rotation.x = -Math.PI / 2; shadow.position.set(0.03, 0.001, -0.02); root.add(shadow);
 
-  const tail = new Tail(fur); pose.add(tail.mesh);
+  const tail = new Tail(fur); pose.add(tail.mesh); addFur(pose, tail.geo, tail.mesh);
 
   /* нашийник у кольорі бренду з маленьким білим цінником */
   const collarMat = new MeshPhysicalMaterial({ color: YELLOW, roughness: 0.42, clearcoat: 0.4, clearcoatRoughness: 0.4 });
-  const collar = new Mesh(new TorusGeometry(0.097, 0.0105, 12, 64), collarMat);
+  const collar = new Mesh(new TorusGeometry(0.106, 0.012, 12, 64), collarMat);
   collar.position.set(0, 0.535, 0.05); collar.rotation.x = Math.PI / 2 - 0.36; pose.add(collar);
-  const tagPivot = new Group(); tagPivot.position.set(0, 0.508, 0.152); pose.add(tagPivot);
+  const tagPivot = new Group(); tagPivot.position.set(0, 0.505, 0.166); pose.add(tagPivot);
   const ring = new Mesh(new TorusGeometry(0.008, 0.0018, 8, 20), new MeshStandardMaterial({ color: 0xcfcfcf, metalness: 1, roughness: 0.3 }));
   ring.position.set(0, -0.002, 0.004); tagPivot.add(ring);
   const tagTex = new CanvasTexture(tagCanvas()); tagTex.colorSpace = SRGBColorSpace; tagTex.anisotropy = 4;
@@ -172,12 +203,15 @@ export function createCat(canvas, buf, meta, opts = {}) {
 
   /* голова */
   const head = new Group(); head.position.set(0, 0.585, 0.06); head.scale.setScalar(1.16); pose.add(head);
-  const headMesh = new Mesh(parts.head, fur); headMesh.position.set(0, -0.655, -0.055); head.add(headMesh);
+  const headMesh = new Mesh(parts.head, fur); headMesh.position.set(0, -0.655, -0.055); head.add(headMesh); addFur(head, parts.head, headMesh, 0.55);
   const ears = [];
   for (const sx of [-1, 1]) {
     const ear = new Group(); ear.position.set(sx * 0.082, 0.845 - 0.655, 0.042 - 0.055);
     ear.rotation.set(-0.12, sx * 0.28, -sx * 0.34);
-    const m = new Mesh(parts.ear, fur); ear.add(m); head.add(ear);
+    const m = new Mesh(parts.ear, fur); ear.add(m); addFur(ear, parts.ear, m, 0.5); head.add(ear);
+    /* внутрішній бік вуха — темно-рожевий, як у справжнього чорного кота */
+    const inner = new Mesh(new ConeGeometry(0.033, 0.082, 24, 1, true), new MeshPhysicalMaterial({ color: 0x3a2427, roughness: 0.7, sheen: 0.6, sheenColor: new Color(0x6d4a4c), side: DoubleSide }));
+    inner.scale.set(1, 1, 0.32); inner.position.set(0, 0.046, 0.014); ear.add(inner);
     ears.push({ g: ear, base: ear.rotation.z, sx, flick: 0 });
   }
   const irisC = irisCanvas(); const irisTex = new CanvasTexture(irisC); irisTex.colorSpace = SRGBColorSpace;
@@ -186,7 +220,7 @@ export function createCat(canvas, buf, meta, opts = {}) {
   const eyeGeo = new SphereGeometry(0.034, 40, 28); eyeGeo.rotateX(Math.PI / 2);
   const eyes = [];
   for (const [x, y, z] of [[-0.052, 0.776, 0.142], [0.052, 0.776, 0.142]]) {
-    const g = new Group(); g.position.set(x, y - 0.655, z - 0.055);
+    const g = new Group(); g.position.set(x, y - 0.655, z - 0.055 + 0.004); g.scale.setScalar(1.04);
     const e = new Mesh(eyeGeo, eyeMat); e.rotation.set(0.04, Math.sign(x) * 0.16, 0); g.add(e); head.add(g);
     eyes.push({ g, e, baseY: Math.sign(x) * 0.16 });
   }
@@ -233,7 +267,7 @@ export function createCat(canvas, buf, meta, opts = {}) {
     S.lookOverride = { yaw: MathUtils.clamp(Math.atan2(dx, D), -0.62, 0.62), pitch: MathUtils.clamp(Math.atan2(-dy, D * 1.2), -0.3, 0.32) };
   }
   function blink(slow) { if (slow) S.slow = 1; else S.blink = 1; }
-  function setTheme(th) { S.theme = th; dilateTo = th === 'light' ? 0.08 : 0.95; if (opts.manual) { dilate = dilateTo; drawIris(irisC, dilate); irisTex.needsUpdate = true; renderOnce(); } }
+  function setTheme(th) { S.theme = th; furMats.forEach(m => m.uniforms.uLight.value = th === 'light' ? 1 : 0); dilateTo = th === 'light' ? 0.08 : 0.95; if (opts.manual) { dilate = dilateTo; drawIris(irisC, dilate); irisTex.needsUpdate = true; renderOnce(); } }
   function setSleep(on) { S.sleepTo = on ? 1 : 0; }
   function tap() { S.purr = 1.2; blink(true); dilate = Math.max(dilate, 0.9); drawIris(irisC, dilate); irisTex.needsUpdate = true; S.sleepTo = 0; }
   function jump(dur, dir) { S.jump = { t0: S.t, dur: dur / 1000, dir: dir || 1 }; }

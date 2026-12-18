@@ -161,6 +161,95 @@ var BS = (function () {
     }
     function inStock() { return C.units.filter(function (u) { return !isSold(u); }); }
 
+    /* ---------- Підбір: «Який iPhone шукаєш?» ---------- */
+    var WANTS = ['camera', 'battery', 'big', 'mem'];
+    function fresh2(u) { return !isSold(u) && fresh(u); }
+    function budgetRange() {
+      var ps = C.units.filter(fresh2).map(function (u) { return uah(u.price_usd); }).sort(function (a, b) { return a - b; });
+      if (!ps.length) return { min: 10000, max: 60000, def: 30000 };
+      var min = Math.ceil(ps[0] / 1000) * 1000, max = Math.ceil(ps[ps.length - 1] / 1000) * 1000;
+      var def = Math.round(ps[Math.floor(ps.length / 2)] / 1000) * 1000;
+      return { min: min, max: max, def: def };
+    }
+    function isPro(u) { return /Pro/.test(u.model); }
+    function isBig(u) { return /Max|Plus/.test(u.model); }
+    function pick(fs) {
+      var w = fs.wants || {};
+      var c = C.units.filter(function (u) { return fresh2(u) && uah(u.price_usd) <= fs.budget; });
+      if (w.camera && c.some(isPro)) c = c.filter(isPro);
+      if (w.big && c.some(isBig)) c = c.filter(isBig);
+      if (w.mem && c.some(function (u) { return u.memory >= 256; })) c = c.filter(function (u) { return u.memory >= 256; });
+      var score = function (u) {
+        var sc = u.family * 10 + (isPro(u) ? 6 : 0) + (isBig(u) ? 2 : 0) + ((u.battery || 85) - 85) * (w.battery ? 1.2 : 0.35) + Math.log(u.memory / 128) / Math.LN2 * 2;
+        return sc - uah(u.price_usd) / fs.budget * 2;
+      };
+      c.sort(function (a, b) { return score(b) - score(a); });
+      var out = [], seen = {};
+      c.forEach(function (u) { var k = u.model + u.memory; if (out.length < 3 && !seen[k]) { seen[k] = 1; out.push(u); } });
+      c.forEach(function (u) { if (out.length < 3 && out.indexOf(u) === -1) out.push(u); });
+      return { list: out, all: c };
+    }
+    function reasons(u, all) {
+      var r = [], p = uah(u.price_usd);
+      var newest = Math.max.apply(null, all.map(function (x) { return x.family; }));
+      var pros = all.filter(isPro).map(function (x) { return uah(x.price_usd); });
+      var cheapest = Math.min.apply(null, all.map(function (x) { return uah(x.price_usd); }));
+      var bestBat = Math.max.apply(null, all.map(function (x) { return x.battery || 0; }));
+      if (all.length > 1 && u.family === newest) r.push(t('why_newest'));
+      if (isPro(u) && pros.length > 1 && p === Math.min.apply(null, pros)) r.push(t('why_cheap_pro'));
+      if (u.battery >= 95 && u.battery === bestBat) r.push(t('why_battery', { b: u.battery }));
+      if (p === cheapest && all.length > 1) r.push(t('why_cheapest'));
+      if (u.old_usd) r.push(t('why_discount', { d: money(uah(u.old_usd) - p) }));
+      if (u.gift === 'glass') r.push(t('gift_glass'));
+      if (!r.length) r.push(t(isPro(u) ? 'why_pro' : 'why_value'));
+      return r.slice(0, 2);
+    }
+    function tradeText(fs) { return fs.trade ? ' ' + t('msg_trade', { model: fs.trade }) : ''; }
+    function finderResults(fs) {
+      var res = pick(fs);
+      if (!res.list.length) {
+        var msg = t('msg_find', { budget: money(fs.budget) }) + tradeText(fs);
+        return '<div class="f-empty"><p>' + T('find_empty', { budget: money(fs.budget) }) + '</p><a class="btn" target="_blank" rel="noopener" href="' + esc(tgLink(msg)) + '">' + T('find_order') + '</a></div>';
+      }
+      var used = {};
+      return res.list.map(function (u, i) {
+        var why = reasons(u, res.all).filter(function (x) { if (used[x]) return false; used[x] = 1; return true; });
+        if (!why.length) why = [t(isPro(u) ? 'why_pro' : 'why_value')];
+        return '<article class="f-card" style="--tint:' + tint(u) + ';--i:' + i + '">' +
+          '<a class="f-ph" href="' + esc(href(u)) + '" tabindex="-1" aria-hidden="true">' + photo(u, i === 0) + '</a>' +
+          '<div class="f-body"><div class="f-why">' + why.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div>' +
+          '<h3><a href="' + esc(href(u)) + '">' + esc(u.model) + '</a></h3>' +
+          '<p class="f-meta">' + esc([u.memory ? u.memory + '\u00a0GB' : '', u.color, u.battery != null ? t('card_battery').toLowerCase() + ' ' + u.battery + '%' : ''].filter(Boolean).join(', ')) + '</p>' +
+          '<p class="f-price num">' + (u.old_usd ? '<s data-usd="' + u.old_usd + '">' + money(uah(u.old_usd)) + '</s> ' : '') + '<b data-usd="' + u.price_usd + '">' + money(uah(u.price_usd)) + '</b></p>' +
+          '<button type="button" class="btn f-want" data-want="' + esc(slug(u)) + '">' + T('cta_want') + '</button></div></article>';
+      }).join('');
+    }
+    function finder(fs) {
+      var br = budgetRange();
+      fs = fs || {}; if (!fs.budget) fs.budget = br.def; fs.wants = fs.wants || {};
+      var models = C.repair.models.slice().reverse();
+      return '<section class="finder" id="finder" aria-labelledby="f-h"><div class="wrap">' +
+        '<div class="f-top"><div class="f-head"><h1 id="f-h">' + T('find_title') + '</h1><p class="lead">' + T('find_lead') + '</p></div>' +
+        perch('finder', 'perch-finder') + '</div>' +
+        '<div class="f-grid"><form class="f-form" onsubmit="return false">' +
+        '<label class="f-lab" for="fBudget"><span>' + T('find_budget') + '</span><output id="fOut" class="num">' + money(fs.budget) + '</output></label>' +
+        '<input type="range" id="fBudget" min="' + br.min + '" max="' + br.max + '" step="1000" value="' + fs.budget + '" style="--p:' + ((fs.budget - br.min) / Math.max(1, br.max - br.min) * 100).toFixed(1) + '%">' +
+        '<div class="f-scale num"><span>' + money(br.min) + '</span><span>' + money(br.max) + '</span></div>' +
+        '<p class="f-lab2">' + T('find_wants') + '</p><div class="f-wants">' + WANTS.map(function (k) {
+          return '<button type="button" class="want-chip" data-wish="' + k + '" aria-pressed="' + !!fs.wants[k] + '">' + WISH_ICON[k] + '<span>' + T('wish_' + k) + '</span></button>';
+        }).join('') + '</div>' +
+        '<div class="f-trade"><label class="tg"><input type="checkbox" id="fTrade"' + (fs.trade ? ' checked' : '') + '><span>' + T('find_trade') + '</span></label>' +
+        '<select id="fTradeModel" aria-label="' + T('find_trade_model') + '"' + (fs.trade ? '' : ' hidden') + '>' + models.map(function (m) { return '<option' + (m === fs.trade ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') + '</select></div>' +
+        '</form><div class="f-results" id="fResults" aria-live="polite">' + finderResults(fs) + '</div></div>' +
+        '</div></section>';
+    }
+    var WISH_ICON = {
+      camera: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="9" cy="9" r="2.6"/><circle cx="9" cy="15.5" r="2.6"/><circle cx="15.3" cy="12.2" r="2.6"/></svg>',
+      battery: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2.5" y="7" width="17" height="10" rx="2.5"/><path d="M21.5 10.5v3"/><path d="M11.5 9l-2.5 3.5h3.5L10 16" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+      big: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M9 6.5h6M15 6.5v0M8.5 17.5l7-7M12.5 17.5h3v-3" stroke-linecap="round"/></svg>',
+      mem: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2.5"/><path d="M9 2.5v2.5M12 2.5v2.5M15 2.5v2.5M9 19v2.5M12 19v2.5M15 19v2.5M2.5 9h2.5M2.5 15h2.5M19 9h2.5M19 15h2.5"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>'
+    };
+
     function hero() {
       var list = sorted(inStock().filter(fresh), 'new');
       if (!list.length) list = sorted(inStock(), 'new');
@@ -189,19 +278,29 @@ var BS = (function () {
         return '<button type="button" class="chip" data-f="' + c[0] + '" aria-pressed="' + (state.filter === c[0]) + '"' + (n ? '' : ' disabled') + '>' + esc(c[1]) + ' <span class="n">' + n + '</span></button>';
       }).join('');
       return '<section class="sec" id="phones" aria-labelledby="ph-h"><div class="wrap">' +
-        '<div class="sec-head"><div><h2 id="ph-h">' + T('list_title') + '</h2></div>' + perch('phones') + '</div>' +
+        '<div class="sec-head"><div><h2 id="ph-h">' + T('list_title') + '</h2></div></div>' +
         '<div class="controls"><div class="search" id="searchBox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>' +
         '<label class="sr" for="q">' + T('search_label') + '</label><input id="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="' + T('search_placeholder') + '" value="' + esc(state.q) + '"></div>' +
         '<div class="chips" role="group" id="chips">' + chips +
         '<button type="button" class="chip sort" id="sortBtn" aria-label="' + esc(t('sort_label') + ': ' + t(state.sort === 'new' ? 'sort_new' : 'sort_cheap')) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M17 20V4M13.5 7.5 17 4l3.5 3.5"/></svg><span>' + T(state.sort === 'new' ? 'sort_new' : 'sort_cheap') + '</span></button></div></div>' +
+        swatches(state) +
         '<div class="grid" id="grid">' + gridHTML(state) + '</div>' +
         '<div class="empty" id="empty" hidden><h3>' + T('empty_title') + '</h3><p>' + T('empty_text') + '</p><a class="btn" id="emptyCta" target="_blank" rel="noopener" href="' + tgLink() + '">' + T('empty_cta') + '</a></div>' +
         '<div class="sold-wrap" id="soldWrap"' + (C.sold.length ? '' : ' hidden') + '><h3>' + T('sold_title') + '</h3><div class="grid">' + C.sold.map(card).join('') + '</div></div>' +
         '</div></section>';
     }
+    function swatches(state) {
+      var cols = [];
+      inStock().forEach(function (u) { if (u.color && cols.indexOf(u.color) === -1) cols.push(u.color); });
+      if (cols.length < 2) return '';
+      return '<div class="swatches" role="group" aria-label="' + T('color_label') + '">' + cols.map(function (c) {
+        return '<button type="button" class="sw" data-color="' + esc(c) + '" aria-pressed="' + (state.color === c) + '" style="--c:' + (TINT[c.toLowerCase()] || '#777') + '"><i aria-hidden="true"></i><span>' + esc(c) + '</span></button>';
+      }).join('') + '</div>';
+    }
     function filtered(state) {
       return sorted(inStock().filter(function (u) {
         if (state.filter !== 'all') { if (state.filter === '14' ? u.family > 14 : String(u.family) !== state.filter) return false; }
+        if (state.color && u.color !== state.color) return false;
         return typeof BSParse === 'undefined' || BSParse.matches(u, state.q);
       }), state.sort);
     }
@@ -258,7 +357,7 @@ var BS = (function () {
         }
       }
       return '<section class="sec" id="repair" aria-labelledby="rp-h"><div class="wrap">' +
-        '<div class="sec-head"><div><h2 id="rp-h">' + T('repair_title2') + '</h2><p class="lead">' + T('repair_lead2') + '</p></div>' + perch('repair') + '</div>' +
+        '<div class="sec-head"><div><h2 id="rp-h">' + T('repair_title2') + '</h2><p class="lead">' + T('repair_lead2') + '</p></div></div>' +
         '<div class="r-box"><div class="r-visual">' + ph3d(st.issue, null) + '</div>' +
         '<div class="r-step r-s1"><h3><span class="r-n">1</span>' + T('step_model') + '</h3><div class="gens" role="group" aria-label="' + T('gen_label') + '">' +
         gens().map(function (g) { return '<button type="button" class="gen" data-gen="' + g + '" aria-pressed="' + (g === gen) + '">' + g + '</button>'; }).join('') + '</div>' +
@@ -275,14 +374,24 @@ var BS = (function () {
       housing: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.6"/><path d="M4 8v3M4 13v2M18 6.5l2 1.5"/></svg>'
     };
 
+    var ILL = {
+      phone: '<svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="38" y="12" width="46" height="94" rx="10"/><rect x="42" y="16" width="38" height="24" rx="6" opacity=".55"/><circle cx="51" cy="25" r="5"/><circle cx="64" cy="25" r="5"/><circle cx="74" cy="31" r="2.2"/><path d="M26 30c-6 8-6 20 0 28M18 24c-10 13-10 33 0 46" opacity=".5"/></svg>',
+      station: '<svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="22" y="38" width="76" height="58" rx="8"/><path d="M44 38V28a4 4 0 0 1 4-4h24a4 4 0 0 1 4 4v10"/><rect x="32" y="50" width="26" height="16" rx="2"/><path d="M45 54l-3 5h5l-3 5"/><circle cx="74" cy="74" r="4"/><circle cx="86" cy="74" r="4"/><path d="M32 82h26M36 96v4M84 96v4"/></svg>',
+      dyson: '<svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="52" y="44" width="16" height="62" rx="8"/><path d="M52 60h16M56 100h8"/><path d="M60 44V22"/><path d="M48 14c8-5 18-3 22 4 3 6-1 13-8 13s-9-6-6-10 9-2 9 2" /><path d="M78 30c6 4 8 11 6 17M84 22c9 6 12 17 9 27" opacity=".5"/></svg>',
+      order: '<svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 52l36-16 36 16v38L60 106 24 90z"/><path d="M24 52l36 16 36-16M60 68v38M42 44l36 16"/><path d="M70 24c10-8 24-10 34-6" stroke-dasharray="3 5"/><path d="M98 12l8 6-9 3" /></svg>',
+      acc: '<svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="20" y="22" width="40" height="76" rx="10"/><rect x="24" y="26" width="14" height="14" rx="4"/><rect x="66" y="30" width="34" height="62" rx="8" opacity=".55"/><path d="M72 38l22 22M72 52l14 14" opacity=".55"/><rect x="50" y="70" width="40" height="24" rx="6"/><path d="M56 82h14M90 78v8"/></svg>'
+    };
+    function tile(cls, glow, ill, h, body, link) {
+      return '<article class="tile ' + cls + '" style="--glow:' + glow + '"><span class="ill">' + ILL[ill] + '</span><h3>' + h + '</h3>' + body + link + '</article>';
+    }
     function more() {
-      var tg = 'https://t.me/' + TG;
-      return '<section class="sec" id="more" aria-labelledby="mo-h"><div class="wrap"><div class="sec-head"><div><h2 id="mo-h">' + T('more_title') + '</h2></div>' + perch('more') + '</div><div class="tiles">' +
-        '<article class="tile wide"><h3>' + T('more_new_title') + '</h3><p>' + T('more_new_text') + '</p><a href="' + esc(tgLink(t('msg_new'))) + '" target="_blank" rel="noopener">' + T('more_new_cta') + '</a></article>' +
-        '<article class="tile"><h3>' + T('more_stations_title') + '</h3><dl class="prices"><div><dt>' + T('more_sako') + '</dt><dd class="num">' + money(33000) + '</dd></div><div><dt>' + T('more_marstek') + '</dt><dd class="num">' + money(64000) + '</dd></div></dl><a href="' + tg + '" target="_blank" rel="noopener">' + T('more_cta') + '</a></article>' +
-        '<article class="tile"><h3>' + T('more_dyson_title') + '</h3><p>' + T('more_dyson_text') + '</p><a href="' + tg + '" target="_blank" rel="noopener">' + T('more_cta') + '</a></article>' +
-        '<article class="tile"><h3>' + T('more_order_title') + '</h3><p>' + T('more_order_text') + '</p><a href="' + tg + '" target="_blank" rel="noopener">' + T('more_cta') + '</a></article>' +
-        '<article class="tile"><h3>' + T('more_acc_title') + '</h3><p>' + T('more_acc_text') + '</p><a href="' + tg + '" target="_blank" rel="noopener">' + T('more_cta') + '</a></article>' +
+      var tg = 'https://t.me/' + TG, a = function (href, label) { return '<a href="' + esc(href) + '" target="_blank" rel="noopener">' + label + '</a>'; };
+      return '<section class="sec" id="more" aria-labelledby="mo-h"><div class="wrap"><div class="sec-head"><div><h2 id="mo-h">' + T('more_title') + '</h2></div></div><div class="tiles">' +
+        tile('wide', '#C8622C', 'phone', T('more_new_title'), '<p>' + T('more_new_text') + '</p>', a(tgLink(t('msg_new')), T('more_new_cta'))) +
+        tile('', '#FFCC00', 'station', T('more_stations_title'), '<dl class="prices"><div><dt>' + T('more_sako') + '</dt><dd class="num">' + money(33000) + '</dd></div><div><dt>' + T('more_marstek') + '</dt><dd class="num">' + money(64000) + '</dd></div></dl>', a(tg, T('more_cta'))) +
+        tile('', '#D9A7B0', 'dyson', T('more_dyson_title'), '<p>' + T('more_dyson_text') + '</p>', a(tg, T('more_cta'))) +
+        tile('', '#5B7FB5', 'order', T('more_order_title'), '<p>' + T('more_order_text') + '</p>', a(tg, T('more_cta'))) +
+        tile('', '#8FA98A', 'acc', T('more_acc_title'), '<p>' + T('more_acc_text') + '</p>', a(tg, T('more_cta'))) +
         '</div>' +
         '<div class="trust"><div>' + T('trust_range') + '</div><div>' + esc(nb(warrantyText())) + '</div><div>' + T('trust_delivery2') + '</div><div>' + T('trust_store') + '</div></div>' +
         '<figure class="review"><blockquote lang="uk">' + esc(C.i18n.uk.review_text) + '</blockquote><figcaption>' + T('review_caption') + '</figcaption></figure>' +
@@ -293,17 +402,36 @@ var BS = (function () {
         [1, 2, 3, 4, 5, 6].map(function (i) { return '<details class="myth"><summary>' + T('esim_m' + i + '_q') + '</summary><p><b>' + T('esim_truth') + ':</b> ' + esc(t('esim_m' + i + '_a')) + '</p></details>'; }).join('') +
         '</div></div></section>';
     }
-    function contacts() {
-      return '<section class="sec" id="contacts" aria-labelledby="ct-h"><div class="wrap"><div class="sec-head"><div><h2 id="ct-h">' + T('contacts_title') + '</h2></div>' + perch('contacts') + '</div><div class="contact">' +
-        '<p class="status" id="status"><i aria-hidden="true"></i><span>' + T('hours') + '</span></p><address>' + T('address') + '</address>' +
-        '<div class="links"><a class="btn" href="https://t.me/' + TG + '" target="_blank" rel="noopener">' + T('btn_tg_write') + '</a>' +
-        '<a class="btn ghost" href="https://www.google.com/maps/search/?api=1&amp;query=%D0%9C%D0%B0%D1%80%D1%96%D1%83%D0%BF%D0%BE%D0%BB%D1%8C%D1%81%D1%8C%D0%BA%D0%B0+47+%D0%9C%D0%B8%D0%BA%D0%BE%D0%BB%D0%B0%D1%97%D0%B2" target="_blank" rel="noopener">' + T('btn_route') + '</a>' +
-        '<a class="btn ghost" href="https://t.me/black_store_mk" target="_blank" rel="noopener">' + T('btn_tg_channel') + '</a>' +
-        '<a class="btn ghost" href="https://www.instagram.com/black_store_mk/" target="_blank" rel="noopener">' + T('btn_instagram') + '</a></div></div></div></section>';
+    function storefront() {
+      var ph = function (x, y, c) { return '<rect x="' + x + '" y="' + y + '" width="13" height="25" rx="3" fill="' + c + '"/><rect x="' + (x + 2) + '" y="' + (y + 2) + '" width="5" height="5" rx="1.5" fill="#000" opacity=".35"/>'; };
+      var shelf = function (y) { return '<rect x="54" y="' + y + '" width="262" height="5" rx="1" fill="#C69C6E"/><rect x="60" y="' + (y + 5) + '" width="250" height="1.6" fill="#FFF6E2" class="led"/>'; };
+      return '<svg class="store-ill" viewBox="0 0 520 320" role="img" aria-label="' + T('store_ill') + '">' +
+        '<defs><linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2622"/><stop offset="1" stop-color="#14110e"/></linearGradient>' +
+        '<radialGradient id="warm" cx=".5" cy=".45" r=".7"><stop offset="0" stop-color="#FFE8B8" stop-opacity=".55"/><stop offset="1" stop-color="#FFE8B8" stop-opacity="0"/></radialGradient>' +
+        '<pattern id="br" width="36" height="16" patternUnits="userSpaceOnUse"><path d="M0 15.5h36M18 0v8M0 8h36M0 0v8" stroke="#fff" stroke-opacity=".05" fill="none"/></pattern></defs>' +
+        '<rect width="520" height="320" rx="18" fill="#17171a"/><rect width="520" height="320" rx="18" fill="url(#br)"/>' +
+        '<g class="sign"><rect x="170" y="26" width="180" height="40" fill="none" stroke="#F4F4F1" stroke-width="1.6"/><text x="260" y="52" text-anchor="middle" fill="#F4F4F1" font-family="Montserrat Variable,Montserrat,sans-serif" font-size="15" letter-spacing="5">BLACK STORE</text>' +
+        '<path d="M298 76h18" stroke="#97968F"/><text x="350" y="80" text-anchor="end" fill="#97968F" font-family="Montserrat Variable,Montserrat,sans-serif" font-size="7" letter-spacing="3">SERVICE</text></g>' +
+        '<rect x="40" y="104" width="290" height="180" rx="4" fill="url(#gl)" stroke="#2c2c30" stroke-width="3"/>' +
+        '<g class="lit"><rect x="40" y="104" width="290" height="180" rx="4" fill="url(#warm)"/>' + shelf(150) + shelf(206) + shelf(262) +
+        ph(70, 124, '#C8622C') + ph(92, 124, '#33456A') + ph(114, 124, '#CFCFCB') + ph(150, 124, '#C7B08E') + ph(172, 124, '#2B2B2E') + ph(232, 124, '#C8622C') + ph(254, 124, '#DAD6CF') + ph(276, 124, '#33456A') +
+        ph(70, 180, '#C7B08E') + ph(92, 180, '#2B2B2E') + ph(130, 180, '#DAD6CF') + ph(152, 180, '#5E7A63') + ph(210, 180, '#33456A') + ph(232, 180, '#C8622C') + ph(276, 180, '#CFCFCB') + '</g>' +
+        '<rect class="night" x="40" y="104" width="290" height="180" rx="4" fill="#000"/>' +
+        '<g class="shopcat"><path d="M228 262c-2-14 2-24 10-28l-2-9 6 6c3-1 7-1 10 0l6-6-2 9c8 4 11 14 9 28z" fill="#050506"/><path d="M267 260c10 0 16-4 18-10" stroke="#050506" stroke-width="4" fill="none" stroke-linecap="round"/>' +
+        '<circle class="eye" cx="243" cy="240" r="1.9" fill="#FFCC00"/><circle class="eye" cx="253" cy="240" r="1.9" fill="#FFCC00"/></g>' +
+        '<rect x="360" y="104" width="120" height="180" rx="4" fill="url(#gl)" stroke="#2c2c30" stroke-width="3"/><rect class="lit" x="360" y="104" width="120" height="180" rx="4" fill="url(#warm)" opacity=".6"/><path d="M372 196v22" stroke="#C69C6E" stroke-width="4" stroke-linecap="round"/>' +
+        '<rect x="410" y="86" width="22" height="12" rx="2" fill="#F4F4F1"/><text x="421" y="95" text-anchor="middle" font-size="8" font-weight="700" fill="#0a0a0a" font-family="Montserrat Variable,Montserrat,sans-serif">47</text>' +
+        '<rect class="plate" x="392" y="128" width="56" height="20" rx="3" fill="#FFCC00"/><text class="plate-t" x="420" y="142" text-anchor="middle" font-size="9" font-weight="700" fill="#000" font-family="Montserrat Variable,Montserrat,sans-serif">OPEN</text><text class="plate-c" x="420" y="142" text-anchor="middle" font-size="8" font-weight="700" fill="#97968F" font-family="Montserrat Variable,Montserrat,sans-serif">CLOSED</text>' +
+        '<rect x="0" y="292" width="520" height="28" rx="0" fill="#101012"/><path d="M0 292h520" stroke="#2c2c30"/></svg>';
     }
-
+    function contacts() {
+      return '<section class="sec" id="contacts" aria-labelledby="ct-h"><div class="wrap"><div class="store">' + storefront() +
+        '<div class="contact"><h2 id="ct-h">' + T('contacts_title') + '</h2><p class="status" id="status"><i aria-hidden="true"></i><span>' + T('hours') + '</span></p><address>' + T('address') + '</address>' +
+        '<div class="links"><a class="btn" href="https://t.me/' + TG + '" target="_blank" rel="noopener">' + T('btn_tg_write') + '</a>' +
+        '<a class="btn ghost" href="https://www.google.com/maps/search/?api=1&amp;query=%D0%9C%D0%B0%D1%80%D1%96%D1%83%D0%BF%D0%BE%D0%BB%D1%8C%D1%81%D1%8C%D0%BA%D0%B0+47+%D0%9C%D0%B8%D0%BA%D0%BE%D0%BB%D0%B0%D1%97%D0%B2" target="_blank" rel="noopener">' + T('btn_route') + '</a></div></div></div></div></section>';
+    }
     function home(state) {
-      return header() + '<main id="main">' + hero() + phones(state && state.list) + repair(state && state.repair) + more() + esim() + contacts() + '</main>' + footer();
+      return header() + '<main id="main">' + finder(state && state.finder) + phones(state && state.list) + repair(state && state.repair) + more() + contacts() + '</main>' + footer();
     }
 
     /* ---------- Сторінка телефону ---------- */
@@ -325,7 +453,7 @@ var BS = (function () {
       return header() + '<main id="main" class="pg" style="--tint:' + tint(u) + '">' +
         '<div class="wrap"><a class="crumb" href="' + esc(homeHref('phones')) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>' + T('back_all') + '</a></div>' +
         '<article class="wrap product' + (sold ? ' is-sold' : '') + '">' +
-        '<div class="stage p-stage"><div class="p-ex">' + exhibit(u, { tilt: 8, big: true, eager: true, vt: true, cls: 'ex-page' }) + '</div>' + perch(sold ? 'sold' : 'product', 'perch-stage') + '<i class="ledge long" aria-hidden="true"></i></div>' +
+        '<div class="stage p-stage"><div class="p-ex">' + exhibit(u, { tilt: 8, big: true, eager: true, vt: true, cls: 'ex-page' }) + '</div><i class="ledge long" aria-hidden="true"></i></div>' +
         '<div class="p-info"><p class="status' + (fresh(u) && !sold ? ' open' : '') + '"><i aria-hidden="true"></i><span>' + esc(status) + (u.date ? '. ' + esc(t('card_added', { date: fmtDate(u.date) })) : '') + '</span></p>' +
         '<h1>' + esc(title(u)) + (u.color ? '<span class="h-sub">' + esc(u.color) + '</span>' : '') + '</h1>' +
         '<p class="p-price num">' + (u.old_usd ? '<s data-usd="' + u.old_usd + '">' + money(uah(u.old_usd)) + '</s> ' : '') + '<b data-usd="' + u.price_usd + '">' + money(uah(u.price_usd)) + '</b></p>' +
@@ -347,7 +475,7 @@ var BS = (function () {
     return {
       t: t, T: T, nb: nb, esc: esc, money: money, uah: uah, fresh: fresh, fmtDate: fmtDate, rateLabel: rateLabel, slug: slug, href: href, tint: tint,
       tag: tag, card: card, home: home, product: product, repair: repair, gridHTML: gridHTML, filtered: filtered, seo: seo, serp: serp, wantText: wantText,
-      tgLink: tgLink, bySlug: bySlug, perch: perch, inStock: inStock, footer: footer, header: header, img: img, genOf: genOf, cfg: C
+      tgLink: tgLink, bySlug: bySlug, perch: perch, finder: finder, finderResults: finderResults, budgetRange: budgetRange, pick: pick, inStock: inStock, footer: footer, header: header, img: img, genOf: genOf, cfg: C
     };
   }
   return { make: make, esc: esc, TINT: TINT };
