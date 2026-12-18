@@ -94,8 +94,22 @@
       env(g, t, .001, .05 + Math.random() * .05, .018); n.connect(hp); hp.connect(g); g.connect(master);
     }
   }
+  /* вхід: тихий щиглик вивіски і м'яка низька хвиля повітря — стримано, без мультяшності */
+  function enter() {
+    if (!ok()) return; var t = ctx.currentTime + .01;
+    var n = noise(t, .03), hp = ctx.createBiquadFilter(), g = ctx.createGain();
+    hp.type = 'highpass'; hp.frequency.value = 2500; env(g, t, .001, .12, .025); n.connect(hp); hp.connect(g); g.connect(master);
+    var o = ctx.createOscillator(), g2 = ctx.createGain(); o.type = 'sine';
+    o.frequency.setValueAtTime(62, t + .02); o.frequency.exponentialRampToValueAtTime(44, t + .7);
+    g2.gain.setValueAtTime(0.0001, t + .02); g2.gain.exponentialRampToValueAtTime(.42, t + .12); g2.gain.exponentialRampToValueAtTime(0.0001, t + .8);
+    o.connect(g2); g2.connect(master); o.start(t + .02); o.stop(t + .85);
+    var n2 = noise(t + .02, .7), bp = ctx.createBiquadFilter(), g3 = ctx.createGain();
+    bp.type = 'bandpass'; bp.Q.value = .7; bp.frequency.setValueAtTime(500, t + .02); bp.frequency.exponentialRampToValueAtTime(3200, t + .5);
+    g3.gain.setValueAtTime(0.0001, t + .02); g3.gain.exponentialRampToValueAtTime(.08, t + .3); g3.gain.exponentialRampToValueAtTime(0.0001, t + .7);
+    n2.connect(bp); bp.connect(g3); g3.connect(master);
+  }
   window.BSSound = {
-    bell: bell, whoosh: whoosh, pop: pop, purr: purr, sparkle: sparkle, tick: tick, swish: swish, lid: lid, crackle: crackle,
+    bell: bell, whoosh: whoosh, pop: pop, purr: purr, sparkle: sparkle, tick: tick, swish: swish, lid: lid, crackle: crackle, enter: enter,
     unlock: function () { if (on) ac(); },
     isOn: function () { return on; },
     set: function (v) { on = !!v; try { localStorage.setItem('bs-sound', on ? 'on' : 'off'); } catch (e) { } if (on) ac(); else if (ctx) ctx.suspend(); }

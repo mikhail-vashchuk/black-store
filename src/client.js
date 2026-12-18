@@ -282,7 +282,7 @@
     var box = null, cv = null, api = null, pointerAt = 0, sleepT = 0, io2 = null, loading = false, borrowed = null, readyQ = [];
     var G = { x: 0.5, y: 0.8895 };
     function webgl2() { try { return !!(window.WebGL2RenderingContext && document.createElement('canvas').getContext('webgl2')); } catch (e) { return false; } }
-    function head() { var r = box.getBoundingClientRect(); return { x: r.left + r.width * G.x, y: r.top + r.height * (G.y - 0.66) }; }
+    function head() { var r = (borrowed || box).getBoundingClientRect(); return { x: r.left + r.width * G.x, y: r.top + r.height * (G.y - 0.66) }; }
     function look(el) { if (!api || !box || !el) return; var r = el.getBoundingClientRect(), h = head(); api.lookAt(r.left + r.width / 2 - h.x, r.top + Math.min(r.height / 2, 70) - h.y); }
     function lookDefault() { look($('#fResults .f-card') || $('#fBudget')); }
     function nap() { clearTimeout(sleepT); if (api && !isOpen()) sleepT = setTimeout(function () { api.setSleep(true); }, 12000); }
@@ -339,11 +339,12 @@
       },
       resize: function (size) { if (api && borrowed) api.setSize(size, size); },
       onReady: function (f) { if (api) f(); else readyQ.push(f); },
-      gift: function (cmd, cb) { if (!api) return false; if (cmd === 'show') api.giftShow(true); else if (cmd === 'open') api.giftOpen(cb); else if (cmd === 'end') api.giftEnd(); return true; },
+      shadow: function (on) { if (api) api.setShadow(on); },
+      jump: function () { if (api) { api.setSleep(false); api.jump(560, 1); } },
       giveBack: function () {
         var el = borrowed; borrowed = null;
         if (!box || !document.contains(box)) box = $('#app .cat-box');
-        if (cv && box) { box.appendChild(cv); box.classList.add('live', 'nohop'); if (api) { api.setSize(box.clientWidth, box.clientHeight); setTimeout(lookDefault, 60); nap(); } }
+        if (cv && box) { box.appendChild(cv); box.classList.add('live', 'nohop'); if (api) { api.setShadow(true); api.setSize(box.clientWidth, box.clientHeight); setTimeout(lookDefault, 60); nap(); } }
         if (el && el.parentNode) el.parentNode.removeChild(el);
       },
       greet: function () { if (api) api.greet(); }
@@ -442,5 +443,5 @@
   setInterval(status, 60000);
   Cat.start();
   mk();
-  window.BSApp = { R: R, Cat: Cat, isOpen: isOpen, hour: function () { return kyiv().hour; }, catPng: D.catPng || (D.base + 'assets/cat.png'), giftPng: function (w) { return D.base + 'assets/' + (w ? 'gift-wrap.webp' : 'gift.webp'); }, syncSound: syncSound };
+  window.BSApp = { R: R, Cat: Cat, isOpen: isOpen, hour: function () { return kyiv().hour; }, catPng: D.catPng || (D.base + 'assets/cat.png'), syncSound: syncSound };
 })();
