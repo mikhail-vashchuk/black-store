@@ -31,7 +31,7 @@
     '<button type="button" class="in-snd" data-in="snd" aria-pressed="' + SND.isOn() + '" aria-label="' + R.esc(t('sound_label')) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="w1" d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path class="w2" d="M18.3 6.6a7.6 7.6 0 0 1 0 10.8"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>' +
     (greet ? '<p class="in-greet">' + R.esc(greet) + '</p>' : '') +
     '<div class="in-floor" aria-hidden="true"></div>' +
-    '<div class="in-gift"><img class="in-gift-img" alt="" src="' + A.giftPng(winter) + '"></div>' +
+    '<svg class="in-door" viewBox="0 0 200 300" aria-hidden="true"><defs><radialGradient id="dIn" cx=".5" cy=".55" r=".7"><stop offset="0" stop-color="#FFF1D2"/><stop offset=".6" stop-color="#F3C77E"/><stop offset="1" stop-color="#8a6434"/></radialGradient><linearGradient id="dP" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2620"/><stop offset="1" stop-color="#121010"/></linearGradient></defs><rect x="0" y="0" width="200" height="300" rx="6" fill="#1b1a1d"/><rect x="62" y="10" width="76" height="22" rx="3" fill="#F4F4F1"/><text x="100" y="27" text-anchor="middle" font-family="Montserrat,sans-serif" font-size="16" font-weight="700" fill="#111">47</text><rect x="22" y="42" width="156" height="252" fill="url(#dIn)"/><g class="dpanel"><rect x="22" y="42" width="156" height="252" fill="url(#dP)" stroke="#34302a" stroke-width="5"/><rect x="38" y="58" width="124" height="160" rx="3" fill="#3a3226" opacity=".85"/><rect x="38" y="140" width="5" height="44" rx="2.5" fill="#C69C6E"/><g class="dplate"><path d="M80 78l20-14 20 14" fill="none" stroke="#9a968c"/><rect x="66" y="78" width="68" height="24" rx="4" fill="#FFCC00"/><text x="100" y="95" text-anchor="middle" font-family="Montserrat,sans-serif" font-size="11" font-weight="700" letter-spacing="1.5" fill="#111">OPEN</text></g></g><g class="dbell"><path d="M100 42v9" stroke="#9a968c"/><path d="M92 64c0-8 3.5-13 8-13s8 5 8 13z" fill="#D4AF5A"/></g></svg><div class="in-gift"></div>' +
     '<button type="button" class="in-open" data-in="open"><span>' + t('intro_open') + '</span></button>';
   document.body.appendChild(ov);
 
@@ -53,9 +53,7 @@
   function goLive() {
     if (live || state !== 'idle') return;
     if (!A.Cat.borrow(gift, S)) return;
-    live = true;
-    A.Cat.gift('show');
-    requestAnimationFrame(function () { requestAnimationFrame(function () { gift.classList.add('live'); }); });
+    live = true; A.Cat.gift('end');
   }
   A.Cat.onReady(goLive);
 
@@ -85,20 +83,12 @@
     if (state !== 'idle') return; state = 'open';
     SND.unlock(); ov.classList.add('go');
     if (!live) goLive();
-    if (live) {
-      if (winter) SND.swish();
-      SND.lid();
-      setTimeout(function () { SND.crackle(); SND.sparkle(); SND.whoosh(); }, 90);
-      A.Cat.gift('open', function () {
-        SND.pop(); setTimeout(function () { SND.purr(1.2); }, 150);
-        finish();
-      });
-      setTimeout(function () { if (state === 'open') finish(); }, 2200);   // запобіжник
-    } else {
-      /* 3D ще не встиг — коротка пружна анімація картинки і одразу на сайт */
-      SND.lid(); SND.sparkle(); gift.classList.add('pop');
-      setTimeout(finish, 260);
-    }
+    SND.bell();
+    /* двері відчиняються, з теплого світла вибігає кіт */
+    setTimeout(function () {
+      if (live) { gift.classList.add('live', 'pop'); A.Cat.greet(); SND.whoosh(); setTimeout(function () { SND.pop(); finish(); }, 620); }
+      else finish();
+    }, 260);
   }
   function rectOf(el) { return el.getBoundingClientRect(); }
   function finish() {

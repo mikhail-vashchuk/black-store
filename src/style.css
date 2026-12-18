@@ -624,6 +624,7 @@ html[data-theme="light"] .in-bg{background:radial-gradient(90% 70% at 50% 62%,rg
 .in-gift img,.in-gift canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
 .in-gift canvas{opacity:0;transition:opacity .35s ease}
 .in-gift.live canvas{opacity:1!important}
+.in-gift canvas{opacity:1}
 .in-gift.live img{opacity:0;transition:opacity .35s ease .1s}
 .in-gift img{animation:giftIn .6s 0s cubic-bezier(.3,.7,.2,1) both}
 @keyframes giftIn{0%{opacity:0;transform:translateY(-40px) scale(.9)}55%{opacity:1;transform:translateY(0) scale(1.03,.96)}75%{transform:translateY(-6px) scale(.99,1.01)}100%{opacity:1;transform:none}}
@@ -745,3 +746,15 @@ html:not([data-theme="light"]) body::after{content:"";position:fixed;inset:0;z-i
 .store-ill .shopcat .scarf{display:none}
 .winter .store-ill .shopcat .scarf{display:inline}
 .store-ill .shopcat .eye{transform-box:fill-box;transform-origin:50% 50%}
+
+/* вхід: двері магазину */
+.in-door{position:absolute;z-index:1;left:calc(50% - var(--gs,600px) * .21);top:calc(var(--gy,66%) - var(--gs,600px) * .63);width:calc(var(--gs,600px) * .42);height:calc(var(--gs,600px) * .63);filter:drop-shadow(0 30px 60px rgba(0,0,0,.6));animation:giftIn .5s both}
+.in-door .dpanel{transform-box:fill-box;transform-origin:0 50%;transition:transform .45s cubic-bezier(.5,0,.2,1)}
+.in-door .dbell,.in-door .dplate{transform-box:fill-box;transform-origin:50% 0}
+.go .in-door .dpanel{transform:scaleX(.1) skewY(-10deg)}
+.go .in-door .dbell{animation:swing .9s ease-out}
+.go .in-door .dplate{animation:swing 1.2s ease-out}
+@keyframes swing{15%{transform:rotate(14deg)}35%{transform:rotate(-10deg)}55%{transform:rotate(6deg)}75%{transform:rotate(-3deg)}}
+.in-gift{opacity:0}
+.in-gift.pop{opacity:1;animation:catOut .5s cubic-bezier(.3,.7,.2,1) both;transform-origin:50% 88%}
+@keyframes catOut{0%{transform:scale(.25) translateY(-30%);opacity:0}60%{transform:scale(1.06,.94);opacity:1}100%{transform:none;opacity:1}}
