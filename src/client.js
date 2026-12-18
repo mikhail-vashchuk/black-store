@@ -57,10 +57,28 @@
       else if (opts.anchor) { var a = document.getElementById(opts.anchor); if (a) a.scrollIntoView(); }
       else if (opts.y != null) window.scrollTo(0, opts.y);
       Cat.relayout(opts.vt ? 'hop' : 'snap');
+      spy();
     };
     if (opts.vt && document.startViewTransition && !reduce) document.startViewTransition(go); else go();
     document.documentElement.lang = S.lang;
     var md = $('meta[name="description"]'); if (md && r.type === 'home') md.setAttribute('content', R.t('meta_description'));
+  }
+
+  /* ---------- Розділи: де я зараз ---------- */
+  var spyIO = null, spyCur = '';
+  function spy() {
+    if (spyIO) spyIO.disconnect();
+    var secs = $$('#main > section[id]'); if (!secs.length || !('IntersectionObserver' in window)) return;
+    var vis = {};
+    spyIO = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { vis[e.target.id] = e.isIntersecting; });
+      var cur = ''; secs.forEach(function (sct) { if (vis[sct.id] && !cur) cur = sct.id; });
+      if (!cur || cur === spyCur) return; spyCur = cur;
+      $$('[data-chap]').forEach(function (a) { if (a.dataset.chap === cur) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+      var bar = $('.chaps-in'), act = bar && bar.querySelector('[aria-current]');
+      if (bar && act && bar.scrollWidth > bar.clientWidth) bar.scrollTo({ left: act.offsetLeft - (bar.clientWidth - act.offsetWidth) / 2, behavior: reduce ? 'auto' : 'smooth' });
+    }, { rootMargin: '-42% 0px -52% 0px' });
+    spyCur = ''; secs.forEach(function (sct) { spyIO.observe(sct); });
   }
 
   /* ---------- Оживлення після рендера ---------- */
@@ -210,6 +228,9 @@
     $('#empty').hidden = n > 0;
     if (!n) $('#emptyCta').href = R.tgLink(R.t('empty_msg', { q: S.list.q.trim() || 'iPhone ' + (S.list.filter !== 'all' ? S.list.filter : '') }));
     $$('.ex', g).forEach(function (ex) { ex.classList.add('landed', 'instant'); tilt(ex); });
+    var clip = R.clipOn(S.list), mb = $('#moreBtn');
+    g.classList.toggle('clip', clip);
+    if (mb) { mb.hidden = !clip; mb.textContent = R.t('show_all', { n: n }); }
     Cat.onGrid(n);
   }
   function roll(el, from, to) {
@@ -268,6 +289,14 @@
       };
       if (window.BSCat) bin(); else { var sc = document.createElement('script'); sc.src = D.base + 'assets/cat3d.js'; sc.onload = bin; document.head.appendChild(sc); }
     }
+    setInterval(function () {
+      if (!api || document.hidden || performance.now() - pointerAt < 4000 || !box || !box.getBoundingClientRect().height) return;
+      var r = box.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
+      var spots = $$('#fResults .f-card, #fBudget, .f-wants');
+      if (Math.random() < 0.3 || !spots.length) { var h = head(); api.lookAt((Math.random() - 0.5) * 500, -60 - Math.random() * 120); }
+      else look(spots[Math.floor(Math.random() * spots.length)]);
+      if (Math.random() < 0.25) api.curious();
+    }, 3600);
     window.addEventListener('pointermove', function (e) { if (!api || e.pointerType === 'touch') return; pointerAt = performance.now(); var h = head(); api.lookAt(e.clientX - h.x, e.clientY - h.y); }, { passive: true });
     window.addEventListener('scroll', function () { if (api && performance.now() - pointerAt > 2000) lookDefault(); }, { passive: true });
     return {
@@ -277,6 +306,7 @@
       react: function () { if (api) { api.setSleep(false); api.blink(true); nap(); } },
       onFind: function (n, hop) { if (!api) return; api.setSleep(false); if (hop && !reduce) api.jump(420, -1); if (!n) api.blink(true); setTimeout(lookDefault, 60); nap(); },
       lookAt: function (el) { pointerAt = performance.now(); look(el); },
+      curious: function () { if (api) { api.setSleep(false); api.curious(); nap(); } },
       onRepair: function () { }, onGrid: function () { }
     };
   })();
@@ -286,8 +316,15 @@
     var el = e.target.closest('a,button,summary'); if (!el) return;
     var d = el.dataset;
     if (d.want) { e.preventDefault(); return openWant(d.want, !!el.closest('#finder')); }
-    if (d.wish) { S.finder.wants[d.wish] = !S.finder.wants[d.wish]; el.setAttribute('aria-pressed', !!S.finder.wants[d.wish]); return renderFinder(true); }
+    if (d.wish) { Cat.curious(); S.finder.wants[d.wish] = !S.finder.wants[d.wish]; el.setAttribute('aria-pressed', !!S.finder.wants[d.wish]); return renderFinder(true); }
     if (d.color) { S.list.color = S.list.color === d.color ? null : d.color; $$('.sw').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.color === S.list.color); }); return rerenderGrid(); }
+    if (el.id === 'moreBtn') {
+      S.list.open = true; var g0 = $('#grid'), first = g0.children.length > 6 ? g0.children[6] : null;
+      g0.classList.remove('clip'); el.hidden = true;
+      $$('#grid > *').forEach(function (c, i) { if (i >= 6 && !reduce) { c.style.animation = 'bring .5s ' + ((i - 6) * 40) + 'ms cubic-bezier(.2,.8,.2,1) both'; } });
+      if (first) first.querySelector('a') && first.querySelector('a').focus({ preventScroll: true });
+      return;
+    }
     if (d.video) { e.preventDefault(); return openVideo(d.video); }
     if (el.hasAttribute('data-close')) return closeSheet();
     if (d.lang) { S.lang = d.lang; store('bs-lang', S.lang); var url = new URL(location.href); url.searchParams.set('lang', S.lang); history.replaceState(null, '', url); return render({ y: window.scrollY }); }
@@ -305,6 +342,11 @@
     if (d.issue && el.classList.contains('issue')) { S.repair.issue = d.issue; S.repair.variant = null; return renderRepair(true); }
     if (d['var']) { S.repair.variant = d['var']; return renderRepair(false); }
     var h = el.getAttribute && el.getAttribute('href');
+    if (d.chap && S.route.type === 'home' && document.getElementById(d.chap)) {
+      e.preventDefault(); history.replaceState(null, '', D.mode === 'demo' ? '#/' + d.chap : '#' + d.chap);
+      var sec = document.getElementById(d.chap), tg = sec.querySelector('h1, h2') || sec;
+      window.scrollTo({ top: Math.max(0, tg.getBoundingClientRect().top + window.scrollY - $('.top').offsetHeight - 22), behavior: reduce ? 'auto' : 'smooth' }); return;
+    }
     if (h && /^#\/iphone\//.test(h)) { e.preventDefault(); history.pushState(null, '', h); S.route = hashRoute(); return render({ vt: true, scroll: 'top' }); }
     if (h && D.mode === 'demo' && /^#\/(\w*)$/.test(h)) {
       e.preventDefault(); var an = /^#\/(\w*)$/.exec(h)[1]; history.pushState(null, '', h); var was = S.route.type; S.route = { type: 'home' };
@@ -323,7 +365,7 @@
     }
   });
   document.addEventListener('change', function (e) {
-    if (e.target.id === 'fTrade') { var sel = $('#fTradeModel'); sel.closest('.f-tm').hidden = !e.target.checked; e.target.closest('.f-trade').classList.toggle('on', e.target.checked); S.finder.trade = e.target.checked ? sel.value : ''; if (e.target.checked) Cat.lookAt(sel); }
+    if (e.target.id === 'fTrade') { var sel = $('#fTradeModel'); sel.closest('.f-tm').hidden = !e.target.checked; e.target.closest('.f-trade').classList.toggle('on', e.target.checked); S.finder.trade = e.target.checked ? sel.value : ''; if (e.target.checked) { Cat.lookAt(sel); Cat.curious(); } }
     if (e.target.id === 'fTradeModel') S.finder.trade = e.target.value;
   });
   document.addEventListener('keydown', function (e) {
@@ -335,7 +377,7 @@
       else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
     }
   });
-  window.addEventListener('popstate', function () { var r = hashRoute(); S.route = r || D.page; render({ vt: true, scroll: 'top', anchor: r && r.anchor }); });
+  window.addEventListener('popstate', function () { var r = hashRoute(); S.route = r || D.page; render(r && r.anchor ? { anchor: r.anchor } : { vt: true, scroll: 'top' }); });
   (function () {
     var sh = $('#sheet'), y0 = null, dy = 0;
     sh.addEventListener('touchstart', function (e) { if (sh.scrollTop > 0) { y0 = null; return; } y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
@@ -347,7 +389,7 @@
   var hr = hashRoute();
   if (hr && hr.type === 'product') S.route = hr;
   var needRender = D.mode === 'demo' || S.lang !== 'uk' || (hr && hr.type === 'product') || kyiv().ymd !== D.today;
-  if (needRender) render({ anchor: hr && hr.anchor }); else enhance();
+  if (needRender) render({ anchor: hr && hr.anchor }); else { enhance(); spy(); }
   setInterval(status, 60000);
   Cat.start();
 })();

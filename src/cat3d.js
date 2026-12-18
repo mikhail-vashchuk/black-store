@@ -124,32 +124,48 @@ class Tail {
 }
 
 /* Хутро: кілька напівпрозорих оболонок над тілом — волосинки ловлять світло на краях */
-const FUR_N = 10, FUR_LEN = 0.012;
+const FUR_N = 14, FUR_LEN = 0.0118;
 const furMats = [];
 for (let i = 1; i <= FUR_N; i++) {
   furMats.push(new ShaderMaterial({
     uniforms: { uK: { value: i / FUR_N }, uLen: { value: FUR_LEN }, uScale: { value: 1 }, uRim: { value: new Color(0xfff1d8) }, uKey: { value: new Vector3(1.6, 2.4, 3).normalize() }, uBack: { value: new Vector3(-2.6, 1.9, -2.4).normalize() }, uBack2: { value: new Vector3(2.6, 1.2, -2.2).normalize() }, uLight: { value: 0 } },
     vertexShader: `uniform float uK; uniform float uLen; varying vec3 vN; varying vec3 vW; varying vec3 vP;
       uniform float uScale;
-      void main(){ vec3 p = position + normal * uLen * uScale * uK; p.y -= uLen * 0.45 * uK * uK; vP = position;
+      void main(){ vec3 p = position + normal * uLen * uScale * uK; p.y -= uLen * 0.55 * uK * uK; vP = position;
         vec4 w = modelMatrix * vec4(p, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal);
         gl_Position = projectionMatrix * viewMatrix * w; }`,
+    // пасма: круглі, звужуються до кінчика; світло вздовж волосинки (Kajiya-Kay), без «піщаного» зерна
     fragmentShader: `uniform float uK; uniform vec3 uRim; uniform vec3 uKey; uniform vec3 uBack; uniform vec3 uBack2; uniform float uLight;
       varying vec3 vN; varying vec3 vW; varying vec3 vP;
       float h(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+      float vn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(mix(h(i), h(i + vec3(1,0,0)), f.x), mix(h(i + vec3(0,1,0)), h(i + vec3(1,1,0)), f.x), f.y),
+                   mix(mix(h(i + vec3(0,0,1)), h(i + vec3(1,0,1)), f.x), mix(h(i + vec3(0,1,1)), h(i + vec3(1,1,1)), f.x), f.y), f.z); }
       void main(){
-        float n = h(floor(vP * 290.0)) * 0.62 + h(floor(vP * 95.0)) * 0.38;
-        float len = 0.55 + 0.45 * h(floor(vP * 290.0) + 7.0);
-        if (n < uK * 0.98 + 0.06 || uK > len) discard;
+        mat3 rot = mat3(0.80, 0.36, -0.48, -0.60, 0.48, -0.64, 0.0, 0.80, 0.60);
+        float n = 0.62 * vn(vP * 210.0) + 0.38 * vn(rot * vP * 470.0 + 17.0);
+        n = clamp((n - 0.18) / 0.72, 0.0, 1.0);
+        float w = max(fwidth(n) * 0.9, 0.02);
+        float a = smoothstep(uK - w, uK + w, n) * (1.0 - 0.45 * uK);
+        if (a < 0.02) discard;
+        vec3 c = floor(vP * 210.0);
         vec3 N = normalize(vN), V = normalize(cameraPosition - vW);
-        float rim = pow(1.0 - max(dot(N, V), 0.0), 2.4);
-        float dif = max(dot(N, uKey), 0.0);
+        vec3 T = normalize(cross(N, vec3(0.0, 0.0, 1.0)) + vec3(0.0, -0.6, 0.0));
+        float rim = pow(1.0 - max(dot(N, V), 0.0), 2.2);
+        float dif = max(dot(N, uKey), 0.0) * 0.75 + 0.25;
         float back = max(dot(N, uBack), 0.0) + 0.7 * max(dot(N, uBack2), 0.0);
-        vec3 col = vec3(0.006) + vec3(0.016) * dif + uRim * (0.05 * rim + 0.20 * back * rim) + vec3(0.02) * uLight * dif;
-        col *= mix(0.35, 1.15, uK);
-        col += vec3(0.018, 0.010, 0.004) * uK * uK * (0.4 + rim);
-        gl_FragColor = vec4(pow(col, vec3(1.0 / 2.2)), 1.0);
-      }`
+        vec3 H = normalize(uKey + V); float th = dot(T, H);
+        float spec = pow(sqrt(max(0.0, 1.0 - th * th)), 26.0);
+        float ao = mix(0.28, 1.0, smoothstep(0.0, 0.85, uK));
+        float tone = 0.9 + 0.2 * vn(vP * 28.0) + 0.06 * n;
+        vec3 col = vec3(0.007) + vec3(0.017) * dif + vec3(0.022) * uLight * dif;
+        col += vec3(0.045, 0.040, 0.034) * spec * uK * (0.6 + 0.4 * uLight);
+        col += uRim * (0.045 * rim + 0.22 * back * rim) * (0.35 + 0.65 * uK);
+        col *= ao * tone;
+        col += vec3(0.016, 0.009, 0.004) * uK * uK * (0.4 + rim);
+        gl_FragColor = vec4(pow(col, vec3(1.0 / 2.2)), a);
+      }`,
+    transparent: true, depthWrite: false
   }));
 }
 function addFur(parent, geo, mesh, scale) {
@@ -259,7 +275,7 @@ export function createCat(canvas, buf, meta, opts = {}) {
   /* ---------- поведінка ---------- */
   const S = {
     t: 0, yaw: 0, pitch: 0, tyaw: 0, tpitch: 0, eyeX: 0, eyeY: 0, blink: 0, blinkT: 2 + Math.random() * 3, slow: 0,
-    sleep: 0, sleepTo: 0, jump: null, purr: 0, active: true, last: 0, theme: opts.theme || 'dark', lookOverride: null, idleLook: 0
+    sleep: 0, sleepTo: 0, jump: null, purr: 0, active: true, last: 0, theme: opts.theme || 'dark', lookOverride: null, idleLook: 0, tilt: 0, tiltDir: 1
   };
 
   function setSize(w, h) { renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
@@ -270,6 +286,7 @@ export function createCat(canvas, buf, meta, opts = {}) {
     const D = 520;
     S.lookOverride = { yaw: MathUtils.clamp(Math.atan2(dx, D), -0.62, 0.62), pitch: MathUtils.clamp(Math.atan2(-dy, D * 1.2), -0.3, 0.32) };
   }
+  function curious() { if (S.tilt < 0.3) { S.tilt = 1; S.tiltDir = Math.random() < 0.5 ? -1 : 1; } ears.forEach(e => { e.flick = Math.max(e.flick, 0.6); }); }
   function blink(slow) { if (slow) S.slow = 1; else S.blink = 1; }
   function setTheme(th) { S.theme = th; furMats.forEach(m => m.uniforms.uLight.value = th === 'light' ? 1 : 0); dilateTo = th === 'light' ? 0.08 : 0.95; if (opts.manual) { dilate = dilateTo; drawIris(irisC, dilate); irisTex.needsUpdate = true; renderOnce(); } }
   function setSleep(on) { S.sleepTo = on ? 1 : 0; }
@@ -307,7 +324,8 @@ export function createCat(canvas, buf, meta, opts = {}) {
     tp = ease(tp, -0.32, S.sleep); ty = ease(ty, 0.12, S.sleep);
     S.yaw = ease(S.yaw, ty, Math.min(1, dt * 4)); S.pitch = ease(S.pitch, tp, Math.min(1, dt * 4));
     const purr = S.purr > 0 ? Math.sin(t * 90) * 0.006 * Math.min(1, S.purr) : 0; S.purr = Math.max(0, S.purr - dt);
-    head.rotation.set(-S.pitch + purr, S.yaw * 0.8, Math.sin(t * 0.7) * 0.03 + S.yaw * -0.08 + S.sleep * 0.1);
+    const tl = S.tilt > 0 ? Math.sin(Math.min(1, (1 - S.tilt) * 3.2) * Math.PI * 0.5) * Math.min(1, S.tilt * 2.2) : 0; S.tilt = Math.max(0, S.tilt - dt / 1.6);
+    head.rotation.set(-S.pitch + purr - tl * 0.05, S.yaw * 0.8, Math.sin(t * 0.7) * 0.03 + S.yaw * -0.08 + S.sleep * 0.1 + tl * 0.26 * S.tiltDir);
     S.eyeX = ease(S.eyeX, (ty - S.yaw) * 0.9 + S.yaw * 0.2, Math.min(1, dt * 10)); S.eyeY = ease(S.eyeY, (tp - S.pitch) * 0.8, Math.min(1, dt * 10));
     /* кліпання */
     S.blinkT -= dt;
@@ -336,13 +354,13 @@ export function createCat(canvas, buf, meta, opts = {}) {
     raf = requestAnimationFrame(loop);
     now = now || performance.now();
     /* у спокої — 30 кадрів на секунду, у русі — 60: економимо батарею телефона */
-    if (!S.jump && S.purr <= 0 && S.lastR && now - S.lastR < 30) return;
+    if (!S.jump && S.purr <= 0 && S.tilt <= 0 && S.lastR && now - S.lastR < 30) return;
     const dt = S.last ? Math.min(0.05, (now - S.last) / 1000) : 0.016; S.last = now; S.lastR = now;
     step(dt); renderer.render(scene, cam);
   }
   function renderOnce(t) { if (t != null) S.t = t; step(0.016); renderer.render(scene, cam); }
   if (!opts.manual) loop();
-  return { setSize, lookAt, blink, setTheme, setSleep, tap, jump, setProp, groundPoint, setActive, renderOnce, renderer, state: S };
+  return { setSize, lookAt, curious, blink, setTheme, setSleep, tap, jump, setProp, groundPoint, setActive, renderOnce, renderer, state: S };
 }
 
 window.BSCat = { createCat };

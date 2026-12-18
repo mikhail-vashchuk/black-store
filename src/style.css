@@ -571,3 +571,39 @@ html[data-theme="light"] .perks li::before{border-color:#0B0B0B}
 .ft-brand .cat-mark{width:26px;height:28px;flex:none}
 .logo-box:has(.cat-mark){margin-right:28px}
 @media (max-width:379px){.logo-box svg.cat-mark{display:none}.logo-box:has(.cat-mark){margin-right:0}}
+
+/* =================== v6: сторінка зібрана в розділи =================== */
+/* розділи: на комп'ютері в шапці, на телефоні окремим рядком під нею */
+.nav a[aria-current]{color:var(--text)}
+.nav a{position:relative}
+.nav a::after{content:"";position:absolute;left:0;right:0;bottom:-7px;height:2px;border-radius:2px;background:#FFCC00;transform:scaleX(0);transition:transform .35s var(--spring)}
+.nav a[aria-current]::after{transform:scaleX(1)}
+.chaps{border-top:1px solid var(--line)}
+.chaps-in{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:6px 12px;max-width:1240px;margin:0 auto}
+.chaps-in::-webkit-scrollbar{display:none}
+.chaps a{flex:none;padding:7px 13px;border-radius:999px;font-size:13.5px;font-weight:620;color:var(--muted);text-decoration:none;transition:color .2s,background-color .25s}
+.chaps a[aria-current]{background:var(--text);color:var(--bg)}
+@media (min-width:900px){.chaps{display:none}}
+main section[id]{scroll-margin-top:112px}
+@media (min-width:900px){main section[id]{scroll-margin-top:72px}}
+
+/* каталог: спершу частина, решта по кнопці */
+.grid.clip>:nth-child(n+7){display:none}
+@media (min-width:1100px){.grid.clip>:nth-child(n+7){display:block}.grid.clip>:nth-child(n+9){display:none}}
+.more-row{display:flex;justify-content:center;margin-top:32px}
+.more-row .btn[hidden]{display:none}
+
+/* ремонт на телефоні: макет лише коли вже є що показати */
+@media (max-width:899px){.r-box:not(.has-issue) .r-visual{display:none}.r-box.has-issue .r-visual{height:240px}}
+
+/* розділи як окремі «кімнати»: чітка межа й рівний ритм */
+#main>.sec{padding-top:56px;margin-top:56px;border-top:1px solid var(--line)}
+#main>.finder+.sec{border-top:0;margin-top:24px}
+@media (min-width:900px){#main>.sec{padding-top:80px;margin-top:80px}}
+
+/* техніка з фото: темна вітрина в будь-якій темі */
+.tile.dark{background:#0d0d0e;color:#F4F4F1}
+.tile.dark p,.tile.dark .shot figcaption{color:#A3A29B}
+.tile.dark .shot figcaption b,.tile.dark h3,.tile.dark a{color:#F4F4F1}
+.tile.dark .shot img{background:#000}
+html[data-theme="light"] .tile.dark{box-shadow:0 18px 40px rgba(0,0,0,.18)}

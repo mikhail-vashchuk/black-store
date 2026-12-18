@@ -228,7 +228,11 @@
   "color_label": "Колір",
   "store_ill": "Вітрина магазину BLACK STORE на Маріупольській, 47",
   "find_trade_hint": "Старий телефон іде в рахунок нового: оцінимо його і віднімемо від ціни.",
-  "more_stations_text": "Від компактної до домашньої системи на 5 кВт·год. Ціни з наших постів."
+  "more_stations_text": "Від компактної до домашньої системи на 5 кВт·год. Ціни з наших постів.",
+  "nav_find": "Підбір",
+  "nav_more_s": "Ще",
+  "show_all": "Показати всі {n}",
+  "show_less": "Згорнути"
  },
  "ru": {
   "meta_title": "Б/у iPhone в Николаеве | BLACK STORE",
@@ -458,7 +462,11 @@
   "color_label": "Цвет",
   "store_ill": "Витрина магазина BLACK STORE на Мариупольской, 47",
   "find_trade_hint": "Старый телефон идёт в счёт нового: оценим его и вычтем из цены.",
-  "more_stations_text": "От компактной до домашней системы на 5 кВт·ч. Цены из наших постов."
+  "more_stations_text": "От компактной до домашней системы на 5 кВт·ч. Цены из наших постов.",
+  "nav_find": "Подбор",
+  "nav_more_s": "Ещё",
+  "show_all": "Показать все {n}",
+  "show_less": "Свернуть"
  },
  "en": {
   "meta_title": "Pre-owned iPhones in Mykolaiv | BLACK STORE",
@@ -688,6 +696,10 @@
   "color_label": "Colour",
   "store_ill": "The BLACK STORE shopfront at 47 Mariupolska St",
   "find_trade_hint": "Your old phone goes towards the new one: we value it and take it off the price.",
-  "more_stations_text": "From a compact unit to a 5 kWh home system. Prices from our posts."
+  "more_stations_text": "From a compact unit to a 5 kWh home system. Prices from our posts.",
+  "nav_find": "Finder",
+  "nav_more_s": "More",
+  "show_all": "Show all {n}",
+  "show_less": "Show fewer"
  }
 }
