@@ -20,7 +20,7 @@
   ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'BLACK STORE');
   var bokeh = '';
   var BC = ['#FFCC00', '#FFD98A', '#FFF1D6', '#F2A15A', '#FFE7A8'];
-  for (var i = 0; i < 18; i++) {
+  for (var i = 0; i < 0; i++) {
     var sz = 18 + Math.round(Math.pow(Math.random(), 1.6) * 110);
     bokeh += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;top:' + (Math.random() * 92).toFixed(1) + '%;width:' + sz + 'px;height:' + sz + 'px;--c:' + BC[i % BC.length] +
       ';--d:' + (Math.random() * 6).toFixed(2) + 's;--s:' + (7 + Math.random() * 9).toFixed(1) + 's;--o:' + (0.18 + Math.random() * 0.5).toFixed(2) + ';--b:' + (sz > 70 ? 14 : sz > 40 ? 8 : 3) + 'px"></i>';
@@ -86,20 +86,18 @@
     SND.unlock(); ov.classList.add('go');
     if (!live) goLive();
     if (live) {
-      var d0 = winter ? 0 : -180;
       if (winter) SND.swish();
-      setTimeout(function () { SND.lid(); }, 300 + d0);
-      setTimeout(function () { SND.crackle(); SND.sparkle(); }, 520 + d0);
-      setTimeout(function () { SND.whoosh(); }, 560 + d0);
+      SND.lid();
+      setTimeout(function () { SND.crackle(); SND.sparkle(); SND.whoosh(); }, 90);
       A.Cat.gift('open', function () {
-        SND.pop(); setTimeout(function () { SND.purr(1.4); }, 200);
-        setTimeout(finish, 420);
+        SND.pop(); setTimeout(function () { SND.purr(1.2); }, 150);
+        finish();
       });
-      setTimeout(function () { if (state === 'open') finish(); }, 4200);   // запобіжник
+      setTimeout(function () { if (state === 'open') finish(); }, 2200);   // запобіжник
     } else {
       /* 3D ще не встиг — коротка пружна анімація картинки і одразу на сайт */
       SND.lid(); SND.sparkle(); gift.classList.add('pop');
-      setTimeout(finish, 520);
+      setTimeout(finish, 260);
     }
   }
   function rectOf(el) { return el.getBoundingClientRect(); }
@@ -117,7 +115,7 @@
         { transform: 'translate(0,0) scale(1)' },
         { transform: 'translate(' + ((b.left - a.left) * .5) + 'px,' + ((b.top - a.top) * .5 - Math.min(140, a.height * .22)) + 'px) scale(' + ((1 + s) / 2) + ')', offset: .5 },
         { transform: 'translate(' + (b.left - a.left) + 'px,' + (b.top - a.top) + 'px) scale(' + s + ')' }
-      ], { duration: 700, easing: 'cubic-bezier(.45,.05,.25,1)', fill: 'forwards' });
+      ], { duration: 520, easing: 'cubic-bezier(.45,.05,.25,1)', fill: 'forwards' });
       anim.onfinish = function () { A.Cat.giveBack(); SND.pop(); close(); };
     } else { A.Cat.giveBack(); close(); }
   }

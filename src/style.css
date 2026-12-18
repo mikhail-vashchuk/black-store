@@ -608,11 +608,12 @@ main section[id]{scroll-margin-top:112px}
 
 /* =================== v8: вхід — розпакування подарунка =================== */
 html.intro body{overflow:hidden}
-html.intro #app{visibility:hidden}
-.intro-ov{position:fixed;inset:0;z-index:200;isolation:isolate;overflow:hidden;color:#F4F4F1;opacity:0;transition:opacity .45s ease;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html.intro #app .cat-box{opacity:0}
+.intro-ov{position:fixed;inset:0;z-index:200;isolation:isolate;overflow:hidden;color:#F4F4F1;opacity:0;transition:opacity .3s ease;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 .intro-ov.on{opacity:1}
 .intro-ov.gone{opacity:0;pointer-events:none}
-.in-bg{position:absolute;inset:0;z-index:-1;background:radial-gradient(130% 90% at 50% 30%,#1a1420 0%,#0b0a10 52%,#050507 100%);transition:opacity .55s ease}
+.in-bg{position:absolute;inset:0;z-index:-1;background:radial-gradient(90% 70% at 50% 62%,rgba(20,14,8,.18),rgba(0,0,0,.5) 80%);backdrop-filter:blur(12px) saturate(1.3) brightness(.85);-webkit-backdrop-filter:blur(12px) saturate(1.3) brightness(.85);transition:opacity .4s ease}
+html[data-theme="light"] .in-bg{background:radial-gradient(90% 70% at 50% 62%,rgba(255,250,240,.2),rgba(20,18,16,.55) 80%)}
 .in-glow{position:absolute;left:50%;top:var(--gy,66%);width:calc(var(--gs,600px) * 1.5);height:calc(var(--gs,600px) * 1.1);transform:translate(-50%,-62%);background:radial-gradient(closest-side,rgba(255,196,96,.34),rgba(255,170,70,.12) 45%,rgba(255,170,70,0) 72%);animation:breathe 5s ease-in-out infinite}
 @keyframes breathe{0%,100%{opacity:.85;transform:translate(-50%,-62%) scale(1)}50%{opacity:1;transform:translate(-50%,-62%) scale(1.05)}}
 .in-bg i{position:absolute;border-radius:50%;background:radial-gradient(circle at 40% 38%,#fff 0%,var(--c) 34%,transparent 70%);opacity:0;filter:blur(var(--b));transform:translate(-50%,-50%);animation:bk var(--s) var(--d) ease-in-out infinite}
@@ -624,17 +625,17 @@ html.intro #app{visibility:hidden}
 .in-gift canvas{opacity:0;transition:opacity .35s ease}
 .in-gift.live canvas{opacity:1!important}
 .in-gift.live img{opacity:0;transition:opacity .35s ease .1s}
-.in-gift img{animation:giftIn .9s .1s cubic-bezier(.3,.7,.2,1) both}
+.in-gift img{animation:giftIn .6s 0s cubic-bezier(.3,.7,.2,1) both}
 @keyframes giftIn{0%{opacity:0;transform:translateY(-40px) scale(.9)}55%{opacity:1;transform:translateY(0) scale(1.03,.96)}75%{transform:translateY(-6px) scale(.99,1.01)}100%{opacity:1;transform:none}}
 .in-gift.pop img{animation:giftPop .5s cubic-bezier(.3,.7,.2,1) forwards}
 @keyframes giftPop{40%{transform:scale(1.08,.92)}100%{transform:scale(.2) translateY(-30%);opacity:0}}
-.in-greet{position:absolute;z-index:4;left:0;right:0;top:calc(var(--gy,66%) - var(--gs,600px) * .49 - clamp(70px,11vh,110px));margin:0;text-align:center;font-size:clamp(22px,5.6vw,40px);font-weight:300;letter-spacing:.02em;color:#FFF3D6;text-shadow:0 2px 30px rgba(255,190,90,.35);opacity:0;animation:greetIn 1.2s .5s cubic-bezier(.2,.7,.2,1) forwards;pointer-events:none}
+.in-greet{position:absolute;z-index:4;left:0;right:0;top:calc(var(--gy,66%) - var(--gs,600px) * .49 - clamp(70px,11vh,110px));margin:0;text-align:center;font-size:clamp(22px,5.6vw,40px);font-weight:300;letter-spacing:.02em;color:#FFF3D6;text-shadow:0 2px 30px rgba(255,190,90,.35);opacity:0;animation:greetIn .9s .15s cubic-bezier(.2,.7,.2,1) forwards;pointer-events:none}
 @keyframes greetIn{from{opacity:0;transform:translateY(10px);letter-spacing:.12em}to{opacity:1;transform:none;letter-spacing:.02em}}
-.in-open{position:absolute;z-index:4;left:50%;top:calc(var(--gy,66%) + clamp(26px,5vh,56px));transform:translateX(-50%);height:52px;padding:0 34px;border-radius:999px;border:1px solid rgba(255,214,140,.45);background:rgba(255,236,200,.08);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#FFF6E4;font:620 16px/1 inherit;font-family:inherit;letter-spacing:.01em;cursor:pointer;opacity:0;animation:fadeIn .6s 1s ease forwards;transition:background-color .25s,transform .25s var(--spring)}
+.in-open{position:absolute;z-index:4;left:50%;top:calc(var(--gy,66%) + clamp(26px,5vh,56px));transform:translateX(-50%);height:54px;padding:0 40px;border-radius:999px;border:0;background:#F4F4F1;color:#0b0b0c!important;font-weight:700!important;box-shadow:0 14px 40px rgba(0,0,0,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#FFF6E4;font:620 16px/1 inherit;font-family:inherit;letter-spacing:.01em;cursor:pointer;opacity:0;animation:fadeIn .4s .35s ease forwards;transition:background-color .25s,transform .25s var(--spring)}
 .in-open::after{content:"";position:absolute;inset:-6px;border-radius:999px;border:1.5px solid #FFCC00;opacity:0;animation:ring 2.6s 2.2s ease-in-out infinite;pointer-events:none}
 @keyframes ring{0%,100%{opacity:0;transform:scale(.96)}40%{opacity:.8;transform:scale(1)}80%{opacity:0;transform:scale(1.1)}}
 @keyframes fadeIn{to{opacity:1}}
-.in-open:hover{background:rgba(255,236,200,.16)}
+.in-open:hover{background:#fff}
 .in-open:focus-visible{outline:2px solid #FFCC00;outline-offset:4px}
 .in-snd{position:absolute;z-index:6;top:calc(12px + env(safe-area-inset-top));right:12px;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#F4F4F1;display:grid;place-items:center;cursor:pointer}
 .in-snd svg,.icon-btn.snd svg{width:19px;height:19px}
@@ -646,7 +647,7 @@ html.intro #app{visibility:hidden}
 @keyframes flare{0%{opacity:1}35%{opacity:1;transform:translate(-50%,-62%) scale(1.35)}100%{opacity:.7;transform:translate(-50%,-62%) scale(1.1)}}
 .go{cursor:default}
 /* кіт летить на полицю, свято розчиняється */
-.out .in-bg,.out .in-snow,.out .in-floor,.out .in-snd{opacity:0;transition:opacity .5s ease}
+.out .in-bg,.out .in-snow,.out .in-floor,.out .in-snd,.out .in-glow{opacity:0;transition:opacity .3s ease}
 .out{pointer-events:none}
 
 /* повернено: кнопка звуку на телефоні, кольорові плитки, мініатюри фото, перегляд фото */

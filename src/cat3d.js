@@ -406,40 +406,40 @@ export function createCat(canvas, buf, meta, opts = {}) {
     peek.visible = false;
     /* 1. бант розв'язується і злітає, стрічка спадає */
     if (ribbonOn) {
-      const b = Math.min(1, e / 0.26);
+      const b = Math.min(1, e / 0.16);
       bow.scale.setScalar(Math.max(0.001, 1 + Math.sin(b * Math.PI) * 0.25 - b)); bow.rotation.y = b * 4; bow.position.y = 0.085 + b * 0.08;
-      ribbons.scale.set(1, Math.max(0.001, 1 - Math.min(1, e / 0.32)), 1); ribbons.position.y = Math.min(1, e / 0.32) * -0.02;
-      lidRib.scale.set(Math.max(0.001, 1 - Math.min(1, Math.max(0, e - 0.08) / 0.24)), 1, 1);
+      ribbons.scale.set(1, Math.max(0.001, 1 - Math.min(1, e / 0.16)), 1);
+      lidRib.scale.set(Math.max(0.001, 1 - Math.min(1, e / 0.14)), 1, 1);
     }
-    const o0 = ribbonOn ? 0.18 : 0.0;
+    const o0 = 0.0;
     /* 2. кришка повільно піднімається, як у коробці з-під iPhone, і злітає */
     if (e > o0) {
       const k = e - o0;
-      if (k < 0.3) { lid.position.y = BH + easeOut(k / 0.3) * 0.05; glow.intensity = k / 0.3 * 1.5; }
+      if (k < 0.09) { lid.position.y = BH + easeOut(k / 0.09) * 0.04; glow.intensity = k / 0.09 * 1.5; }
       else {
-        const f = k - 0.3;
-        lid.position.set(f * 1.1, BH + 0.05 + f * 2.2 - f * f * 2.6, f * 0.5); lid.rotation.set(-f * 2.4, f * 1.2, -f * 3.2);
+        const f = k - 0.09;
+        lid.position.set(f * 2.2, BH + 0.04 + f * 3.4 - f * f * 5, f * 0.8); lid.rotation.set(-f * 4, f * 2, -f * 5.5);
         if (!G.burst) { G.burst = true; burst(); glow.intensity = 6; }
         glow.intensity = Math.max(0, glow.intensity - dt * 9);
       }
     }
     /* 3. кіт вистрибує з коробки, коробка тим часом зникає, і кіт сідає на її місце */
-    const c0 = o0 + 0.36;
+    const c0 = 0.1;
     if (e > c0) {
       root.visible = true;
-      const k = Math.min(1, (e - c0) / 0.62);
+      const k = Math.min(1, (e - c0) / 0.44);
       const y = Math.sin(k * Math.PI) * 0.24 + (1 - k) * 0.06 * (1 - k);
       root.position.set(0, y, k * 0.04);
       const st = k < 0.5 ? 1 + Math.sin(k * 2 * Math.PI) * 0.12 : 1;
       pose.scale.set(1 / Math.sqrt(st), st, 1 / Math.sqrt(st));
       pose.rotation.x = -Math.sin(k * Math.PI) * 0.16;
-      const bk = Math.min(1, (e - c0) / 0.4);
+      const bk = Math.min(1, (e - c0) / 0.26);
       gift.scale.setScalar(Math.max(0.001, 1 - easeIO(bk))); gift.position.y = -easeIO(bk) * 0.1;
       if (k >= 1 && !G.landed) {
         G.landed = true; gift.visible = false; root.position.set(0, 0, 0);
         S.jump = { t0: S.t - 0.82 * 0.5, dur: 0.5, dir: 1 };                        // м'яке приземлення з присіданням
         S.happy = 2.4; S.lookOverride = { yaw: 0, pitch: 0.08 }; ears.forEach(er => { er.flick = 1; }); G.grow = 0.001;
-        if (G.done) { const d = G.done; G.done = null; setTimeout(d, 260); }
+        if (G.done) { const d = G.done; G.done = null; setTimeout(d, 0); }
       }
     }
   }
