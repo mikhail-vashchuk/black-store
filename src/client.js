@@ -445,5 +445,4 @@
   setInterval(status, 60000);
   Cat.start();
   mk();
-  window.BSApp = { R: R, Cat: Cat, isOpen: isOpen, hour: function () { return kyiv().hour; }, catPng: D.catPng || (D.base + 'assets/cat.png'), syncSound: syncSound };
 })();
