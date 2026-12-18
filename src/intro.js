@@ -1,143 +1,88 @@
-/* BLACK STORE — вхід: вивіска.
-   Вечір на Маріупольській: загоряється вивіска BLACK STORE (справжній логотип магазину), на ній сидить чорний кіт.
-   Один дотик «Увійти»: вивіска спалахує, ми проходимо крізь неї в магазин, кіт зістрибує на своє місце біля підбору.
-   Близько секунди. Раз за сесію. */
+/* BLACK STORE — вхід: світло у вітрині.
+   Сайт відкривається ще в темряві: ледь видно полиці й картки, на полиці світяться золоті очі чорного кота.
+   Один дотик «Увімкнути світло»: клац вимикача, лампи загоряються з мерехтінням, гірлянда вмикається
+   лампочка за лампочкою, кіт на полиці — вже у світлі. Це той самий перший екран, просто при світлі.
+   Близько пів секунди. Раз за сесію. */
 (function () {
   var A = window.BSApp; if (!A) return;
   var html = document.documentElement;
   if (!html.classList.contains('intro')) return;
   var R = A.R, t = function (k, v) { return R.t(k, v); };
-  var winter = html.classList.contains('winter');
   var SND = window.BSSound;
+  window.scrollTo(0, 0);
 
-  /* ---------- вивіска: рамка, BLACK STORE, рисочка і SERVICE — як на логотипі магазину ---------- */
-  var FONT = 'font-family="Montserrat Variable,Montserrat,sans-serif"';
-  var SIGN = '<svg class="sg" viewBox="0 0 620 200" aria-hidden="true">' +
-    '<defs><filter id="sgGlow" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>' +
-    '<g class="sg-lit" filter="url(#sgGlow)">' +
-    '<rect class="sg-frame" x="12" y="40" width="596" height="112" fill="none" stroke="#F7F6F2" stroke-width="3" pathLength="1"/>' +
-    '<text class="sg-word" x="310" y="111" text-anchor="middle" ' + FONT + ' font-size="46" font-weight="500" fill="#F7F6F2" textLength="500" lengthAdjust="spacing">BLACK STORE</text>' +
-    '</g>' +
-    '<g class="sg-sub"><path class="sg-dash" d="M448 183.5h44" stroke="#A9A7A0" stroke-width="2"/>' +
-    '<text x="608" y="189" text-anchor="end" ' + FONT + ' font-size="17" font-weight="500" fill="#A9A7A0" textLength="104" lengthAdjust="spacing">SERVICE</text></g>' +
-    '<circle class="sg-spark" r="4" fill="#fff"><animateMotion dur="1s" begin="indefinite" fill="freeze" path="M12 40H608V152H12V40" keyPoints="0;1" keyTimes="0;1" calcMode="linear"/></circle>' +
-    '</svg>';
-
+  var open = A.isOpen(), h = A.hour();
+  var st = t(open ? 'status_open' : (h < 10 ? 'status_before' : 'status_after'));
   var ov = document.createElement('div');
-  ov.id = 'intro'; ov.className = 'intro-ov';
-  ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'BLACK STORE');
+  ov.id = 'intro'; ov.className = 'lt-ov';
+  ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', t('intro_lights'));
   ov.innerHTML =
-    '<div class="in-bg" aria-hidden="true"></div>' +
-    '<canvas class="in-snow" aria-hidden="true"></canvas>' +
+    '<div class="lt-dark" aria-hidden="true"></div>' +
     '<button type="button" class="in-snd" data-in="snd" aria-pressed="' + SND.isOn() + '" aria-label="' + R.esc(t('sound_label')) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="w1" d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path class="w2" d="M18.3 6.6a7.6 7.6 0 0 1 0 10.8"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>' +
-    '<div class="in-sign"><div class="in-halo" aria-hidden="true"></div>' + SIGN + '</div>' +
-    '<div class="in-cat"><img class="in-cat-img" alt="" src="' + R.esc(A.catPng) + '"></div>' +
-    '<div class="in-foot"><p class="in-place">' + R.esc(t('intro_place')) + '</p>' +
-    '<button type="button" class="in-go" data-in="go">' + R.esc(t('intro_enter')) + '</button></div>';
+    '<div class="lt-foot"><button type="button" class="lt-go" data-in="go"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.6"/><rect class="lt-knob" x="9.6" y="6" width="4.8" height="6.4" rx="1.2" fill="currentColor"/></svg><span>' + R.esc(t('intro_lights')) + '</span></button>' +
+    '<p class="lt-st' + (open ? ' is-open' : '') + '"><b class="dot"></b>' + R.esc(st) + '</p></div>';
   document.body.appendChild(ov);
 
-  var sign = ov.querySelector('.in-sign'), svg = sign.querySelector('.sg'), cat = ov.querySelector('.in-cat'), G = A.Cat.G;
-  var live = false, state = 'idle', S = 0;
-
-  /* кіт сидить на верхньому краї рамки, ближче до правого кута — як знак біля логотипа */
+  /* кіт лишається на своїй полиці; на час темряви його полотно лежить над затемненням,
+     щоб світилися тільки очі */
+  var holder = document.createElement('div'); holder.className = 'lt-cat'; ov.appendChild(holder);
+  var box = document.querySelector('#app .cat-box'), live = false, state = 'dark';
   function place() {
-    var vw = innerWidth, vh = innerHeight, foot = ov.querySelector('.in-foot');
-    var fh = foot.offsetHeight || 110, gap = Math.max(36, Math.min(80, vh * 0.07));
-    var W = Math.min(vw * 0.86, 720, vh * 1.05), k, h, Sc, top;
-    for (var i = 0; i < 6; i++) {                       // зменшуємо, доки все вміщається по висоті
-      k = W / 620; h = 200 * k; Sc = Math.max(140, 232 * k);
-      var need = 0.81 * Sc + 40 * k;                      // від верху кота до верхнього краю рамки
-      top = Math.max(vh * 0.44 - h / 2, 58 + need - 40 * k);
-      if (top + h + gap + fh <= vh - 20 || W < 260) break;
-      W *= 0.9;
-    }
-    sign.style.width = W + 'px'; sign.style.left = (vw - W) / 2 + 'px'; sign.style.top = top + 'px';
-    foot.style.top = (top + h + gap) + 'px'; foot.style.bottom = 'auto';
-    var topY = top + 40 * k, catX = (vw - W) / 2 + 466 * k;
-    S = Math.round(Sc);
-    cat.style.width = cat.style.height = S + 'px';
-    cat.style.left = (catX - S * G.x) + 'px'; cat.style.top = (topY - S * G.y + 1.5 * k) + 'px';
-    if (live) A.Cat.resize(S);
+    if (!box) return;
+    var r = box.getBoundingClientRect();
+    holder.style.left = r.left + 'px'; holder.style.top = r.top + 'px'; holder.style.width = r.width + 'px'; holder.style.height = r.height + 'px';
+    if (live) A.Cat.resize(r.width);
   }
   place(); addEventListener('resize', place);
+  var placeT = setInterval(place, 300);                  // шрифти й картинки ще можуть зсунути полицю
+  requestAnimationFrame(function () { ov.classList.add('on'); });
 
-  /* ---------- запалювання вивіски ---------- */
-  requestAnimationFrame(function () {
-    ov.classList.add('on');
-    var am = ov.querySelector('animateMotion'); setTimeout(function () { try { am.beginElement(); } catch (e) { } }, 250);
-    setTimeout(function () { ov.classList.add('lit'); }, 1250);
-  });
-
-  /* живий 3D-кіт, щойно завантажиться: дивиться на людину, кліпає, ворушить вухами */
+  /* очі відкриваються в темряві, щойно 3D-кіт готовий */
   function goLive() {
-    if (live || state !== 'idle') return;
-    if (!A.Cat.borrow(cat, S)) return;
-    live = true; A.Cat.shadow(false);
-    requestAnimationFrame(function () { requestAnimationFrame(function () { cat.classList.add('live'); }); });
+    if (live || state !== 'dark' || !box) return;
+    var r = box.getBoundingClientRect();
+    place();
+    if (!A.Cat.borrow(holder, r.width)) return;
+    live = true; A.Cat.night(1);
+    requestAnimationFrame(function () { holder.classList.add('live'); });
   }
   A.Cat.onReady(goLive);
 
-  /* ---------- сніг (взимку), рідкий ---------- */
-  var snowStop = function () { };
-  if (winter) (function () {
-    var cv = ov.querySelector('.in-snow'), x = cv.getContext('2d'), W = 0, H = 0, dpr = Math.min(2, devicePixelRatio || 1), fl = [], raf = 0, last = 0;
-    function size() { W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0); }
-    size(); addEventListener('resize', size);
-    var N = Math.round(Math.min(90, W * H / 9000));
-    for (var i = 0; i < N; i++) fl.push({ x: Math.random() * W, y: Math.random() * H, r: .5 + Math.pow(Math.random(), 2.4) * 2, v: 9 + Math.random() * 18, s: Math.random() * 6.28, a: .18 + Math.random() * .4 });
-    function fr(now) {
-      raf = requestAnimationFrame(fr); var dt = last ? Math.min(.05, (now - last) / 1000) : .016; last = now;
-      x.clearRect(0, 0, W, H); x.fillStyle = '#fff';
-      for (var i = 0; i < fl.length; i++) {
-        var f = fl[i]; f.y += f.v * dt * (0.5 + f.r * .35); f.s += dt * .8; f.x += Math.sin(f.s) * dt * 8;
-        if (f.y > H + 4) { f.y = -4; f.x = Math.random() * W; }
-        x.globalAlpha = f.a; x.beginPath(); x.arc(f.x, f.y, f.r, 0, 6.283); x.fill();
-      }
-    }
-    raf = requestAnimationFrame(fr);
-    snowStop = function () { cancelAnimationFrame(raf); removeEventListener('resize', size); };
-  })();
-
-  /* ---------- один дотик: крізь вивіску — в магазин ---------- */
-  function rectOf(el) { return el.getBoundingClientRect(); }
-  function enter() {
-    if (state !== 'idle') return; state = 'go';
-    SND.unlock(); SND.enter();
+  /* ---------- вмикаємо світло ---------- */
+  function lightsOn() {
+    if (state !== 'dark') return; state = 'on';
+    clearInterval(placeT); place();
+    SND.unlock(); SND.lights();
     if (!live) goLive();
-    window.scrollTo(0, 0);
+    ov.classList.add('flick');
+    html.classList.add('lights-on');
     html.classList.remove('intro');
-    ov.classList.add('go');
-    var box = document.querySelector('#app .cat-box');
-    if (live) A.Cat.jump();
-    if (box) {
-      var a = rectOf(cat), b = rectOf(box), s = b.width / a.width;
-      cat.style.transformOrigin = '0 0';
-      var anim = cat.animate([
-        { transform: 'translate(0,0) scale(1)' },
-        { transform: 'translate(' + ((b.left - a.left) * .5) + 'px,' + ((b.top - a.top) * .5 - Math.min(90, a.height * .35)) + 'px) scale(' + ((1 + s) / 2) + ')', offset: .45 },
-        { transform: 'translate(' + (b.left - a.left) + 'px,' + (b.top - a.top) + 'px) scale(' + s + ')' }
-      ], { duration: 640, delay: 60, easing: 'cubic-bezier(.45,.05,.25,1)', fill: 'forwards' });
-      anim.onfinish = done;
-    } else setTimeout(done, 500);
-    setTimeout(done, 1600);                                         // запобіжник
+    /* лампи загоряються не одразу: коротке мерехтіння, у такт з ним — світло на коті */
+    var steps = [[0, .7], [45, .15], [95, .8], [150, .1], [215, .55], [330, 0]];
+    if (live) steps.forEach(function (s) { setTimeout(function () { A.Cat.night(s[1]); }, s[0]); });
+    /* гірлянда: лампочка за лампочкою, зліва направо */
+    var bulbs = document.querySelectorAll('#app .garland .b');
+    for (var i = 0; i < bulbs.length; i++) bulbs[i].style.setProperty('--on', (0.18 + i * 0.012).toFixed(3) + 's');
+    setTimeout(function () { if (live) A.Cat.tap(); }, 380);
+    setTimeout(done, 520);
   }
   function done() {
     if (state === 'done') return; state = 'done';
+    place();
     A.Cat.giveBack();
-    html.classList.remove('intro');
     ov.classList.add('gone');
-    setTimeout(function () { snowStop(); removeEventListener('resize', place); if (ov.parentNode) ov.parentNode.removeChild(ov); }, 420);
+    setTimeout(function () { removeEventListener('resize', place); if (ov.parentNode) ov.parentNode.removeChild(ov); html.classList.remove('lights-on'); }, 1400);
     try { sessionStorage.setItem('bs-intro', '1'); } catch (e) { }
   }
 
   ov.addEventListener('click', function (e) {
     var b = e.target.closest('[data-in]');
     if (b && b.dataset.in === 'snd') { var v = !SND.isOn(); SND.set(v); b.setAttribute('aria-pressed', v); A.syncSound && A.syncSound(); return; }
-    enter();
+    lightsOn();
   });
   document.addEventListener('keydown', function (e) {
-    if (!ov.parentNode || state !== 'idle') return;
-    if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') { e.preventDefault(); enter(); }
+    if (state !== 'dark') return;
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') { e.preventDefault(); lightsOn(); }
   });
-  setTimeout(function () { try { ov.querySelector('.in-go').focus({ preventScroll: true }); } catch (e) { } }, 60);
+  setTimeout(function () { try { ov.querySelector('.lt-go').focus({ preventScroll: true }); } catch (e) { } }, 60);
 })();

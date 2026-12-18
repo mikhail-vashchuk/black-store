@@ -129,13 +129,13 @@ const FUR_N = 10, FUR_LEN = 0.012;
 const furMats = [];
 for (let i = 1; i <= FUR_N; i++) {
   furMats.push(new ShaderMaterial({
-    uniforms: { uK: { value: i / FUR_N }, uLen: { value: FUR_LEN }, uScale: { value: 1 }, uRim: { value: new Color(0xfff1d8) }, uKey: { value: new Vector3(1.6, 2.4, 3).normalize() }, uBack: { value: new Vector3(-2.6, 1.9, -2.4).normalize() }, uBack2: { value: new Vector3(2.6, 1.2, -2.2).normalize() }, uLight: { value: 0 } },
+    uniforms: { uK: { value: i / FUR_N }, uLen: { value: FUR_LEN }, uScale: { value: 1 }, uRim: { value: new Color(0xfff1d8) }, uKey: { value: new Vector3(1.6, 2.4, 3).normalize() }, uBack: { value: new Vector3(-2.6, 1.9, -2.4).normalize() }, uBack2: { value: new Vector3(2.6, 1.2, -2.2).normalize() }, uLight: { value: 0 }, uDim: { value: 1 } },
     vertexShader: `uniform float uK; uniform float uLen; varying vec3 vN; varying vec3 vW; varying vec3 vP;
       uniform float uScale;
       void main(){ vec3 p = position + normal * uLen * uScale * uK; p.y -= uLen * 0.45 * uK * uK; vP = position;
         vec4 w = modelMatrix * vec4(p, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal);
         gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `uniform float uK; uniform vec3 uRim; uniform vec3 uKey; uniform vec3 uBack; uniform vec3 uBack2; uniform float uLight;
+    fragmentShader: `uniform float uK; uniform vec3 uRim; uniform vec3 uKey; uniform vec3 uBack; uniform vec3 uBack2; uniform float uLight; uniform float uDim;
       varying vec3 vN; varying vec3 vW; varying vec3 vP;
       float h(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
       void main(){
@@ -149,7 +149,7 @@ for (let i = 1; i <= FUR_N; i++) {
         vec3 col = vec3(0.006) + vec3(0.016) * dif + uRim * (0.05 * rim + 0.20 * back * rim) + vec3(0.02) * uLight * dif;
         col *= mix(0.35, 1.15, uK);
         col += vec3(0.018, 0.010, 0.004) * uK * uK * (0.4 + rim);
-        gl_FragColor = vec4(pow(col, vec3(1.0 / 2.2)), 1.0);
+        gl_FragColor = vec4(pow(col * uDim, vec3(1.0 / 2.2)), 1.0);
       }`
   }));
 }
@@ -254,9 +254,20 @@ export function createCat(canvas, buf, meta, opts = {}) {
   /* ---------- поведінка ---------- */
   const S = {
     t: 0, yaw: 0, pitch: 0, tyaw: 0, tpitch: 0, eyeX: 0, eyeY: 0, blink: 0, blinkT: 2 + Math.random() * 3, slow: 0,
-    sleep: 0, sleepTo: 0, jump: null, purr: 0, active: true, last: 0, theme: opts.theme || 'dark', lookOverride: null, idleLook: 0, tilt: 0, tiltDir: 1, happy: 0
+    sleep: 0, sleepTo: 0, jump: null, purr: 0, active: true, last: 0, theme: opts.theme || 'dark', lookOverride: null, idleLook: 0, tilt: 0, tiltDir: 1, happy: 0, night: 0
   };
 
+  /* ніч у магазині: світло майже згасло, видно тільки очі; k від 0 (день) до 1 (ніч) */
+  const LBASE = [[hemi, hemi.intensity], [key, key.intensity], [rimL, rimL.intensity], [rimR, rimR.intensity]];
+  function setNight(k) {
+    k = Math.max(0, Math.min(1, k)); S.night = k;
+    LBASE.forEach(([l, b]) => { l.intensity = b * (1 - 0.985 * k); });
+    scene.environmentIntensity = 1 - 0.985 * k;
+    furMats.forEach(m => { m.uniforms.uDim.value = 1 - 0.96 * k; });
+    eyeMat.emissiveIntensity = 0.16 + 1.5 * k; eyeMat.emissive.setHex(k > 0.5 ? 0xffe9a8 : 0xffb000);
+    shadow.material.opacity = (S.theme === 'light' ? 0.42 : 0.62) * (1 - k);
+    if (!S.active || opts.manual) renderer.render(scene, cam);
+  }
   function setSize(w, h) { renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
   setSize(canvas.clientWidth || 200, canvas.clientHeight || 200);
 
@@ -301,7 +312,7 @@ export function createCat(canvas, buf, meta, opts = {}) {
       else { const e = (k - 0.82) / 0.18; sy = 0.9 + 0.1 * (1 - Math.cos(e * Math.PI)) / 2 + Math.sin(e * Math.PI) * 0.04; sx = 1 + 0.05 * (1 - e); }
     }
     pose.scale.set(sx, sy * (1 + br), sx); pose.rotation.x = tilt;
-    shadow.material.opacity = (S.theme === 'light' ? 0.42 : 0.62) * (S.jump && lift ? 0.5 : 1);
+    shadow.material.opacity = (S.theme === 'light' ? 0.42 : 0.62) * (S.jump && lift ? 0.5 : 1) * (1 - S.night);
     /* сон */
     S.sleep = ease(S.sleep, S.sleepTo, Math.min(1, dt * 1.5));
     /* погляд */
@@ -349,7 +360,7 @@ export function createCat(canvas, buf, meta, opts = {}) {
   }
   function renderOnce(t) { if (t != null) S.t = t; step(0.016); renderer.render(scene, cam); }
   if (!opts.manual) loop();
-  return { setSize, lookAt, curious, greet, setHat, setScarf: setHat, setShadow, blink, setTheme, setSleep, tap, jump, setProp, groundPoint, setActive, renderOnce, renderer, state: S };
+  return { setSize, lookAt, curious, greet, setHat, setScarf: setHat, setShadow, setNight, blink, setTheme, setSleep, tap, jump, setProp, groundPoint, setActive, renderOnce, renderer, state: S };
 }
 
 window.BSCat = { createCat };

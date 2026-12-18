@@ -236,8 +236,7 @@
   "sound_label": "Звук",
   "more_lead": "Крім iPhone, у магазині є техніка для дому й краси та все, що привеземо під замовлення.",
   "city": "Миколаїв",
-  "intro_place": "Миколаїв, вул. Маріупольська, 47",
-  "intro_enter": "Увійти"
+  "intro_lights": "Увімкнути світло"
  },
  "ru": {
   "meta_title": "Б/у iPhone в Николаеве | BLACK STORE",
@@ -475,8 +474,7 @@
   "sound_label": "Звук",
   "more_lead": "Кроме iPhone, в магазине есть техника для дома и красоты и всё, что привезём под заказ.",
   "city": "Николаев",
-  "intro_place": "Николаев, ул. Мариупольская, 47",
-  "intro_enter": "Войти"
+  "intro_lights": "Включить свет"
  },
  "en": {
   "meta_title": "Pre-owned iPhones in Mykolaiv | BLACK STORE",
@@ -714,7 +712,6 @@
   "sound_label": "Sound",
   "more_lead": "Besides iPhones, the store has tech for home and beauty, plus anything we can bring to order.",
   "city": "Mykolaiv",
-  "intro_place": "Mykolaiv, 47 Mariupolska St",
-  "intro_enter": "Enter"
+  "intro_lights": "Lights on"
  }
 }

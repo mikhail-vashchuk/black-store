@@ -108,8 +108,27 @@
     g3.gain.setValueAtTime(0.0001, t + .02); g3.gain.exponentialRampToValueAtTime(.08, t + .3); g3.gain.exponentialRampToValueAtTime(0.0001, t + .7);
     n2.connect(bp); bp.connect(g3); g3.connect(master);
   }
+  /* вмикаємо світло у вітрині: клац вимикача, дзенькіт ламп, що загоряються, і тихе гудіння */
+  function lights() {
+    if (!ok()) return; var t = ctx.currentTime + .01;
+    [0, .035].forEach(function (d, i) {                                 // клац-клац механічного вимикача
+      var n = noise(t + d, .025), bp = ctx.createBiquadFilter(), g = ctx.createGain();
+      bp.type = 'bandpass'; bp.frequency.value = i ? 1800 : 3400; bp.Q.value = 1.2; env(g, t + d, .001, i ? .16 : .24, .022);
+      n.connect(bp); bp.connect(g); g.connect(master);
+    });
+    var o0 = ctx.createOscillator(), g0 = ctx.createGain(); o0.type = 'sine'; o0.frequency.value = 95;
+    env(g0, t, .002, .18, .06); o0.connect(g0); g0.connect(master); o0.start(t); o0.stop(t + .1);
+    [.07, .16, .27].forEach(function (d, i) {                           // лампи загоряються з мерехтінням
+      var o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = 2600 + i * 420;
+      env(g, t + d, .002, .035, .09); o.connect(g); g.connect(master); o.start(t + d); o.stop(t + d + .14);
+    });
+    var h = ctx.createOscillator(), h2 = ctx.createOscillator(), gh = ctx.createGain(), lp = ctx.createBiquadFilter();
+    h.type = 'sawtooth'; h.frequency.value = 100; h2.type = 'sine'; h2.frequency.value = 50; lp.type = 'lowpass'; lp.frequency.value = 420;
+    gh.gain.setValueAtTime(0.0001, t + .08); gh.gain.exponentialRampToValueAtTime(.05, t + .3); gh.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
+    h.connect(lp); h2.connect(lp); lp.connect(gh); gh.connect(master); h.start(t + .08); h2.start(t + .08); h.stop(t + 1.15); h2.stop(t + 1.15);
+  }
   window.BSSound = {
-    bell: bell, whoosh: whoosh, pop: pop, purr: purr, sparkle: sparkle, tick: tick, swish: swish, lid: lid, crackle: crackle, enter: enter,
+    bell: bell, whoosh: whoosh, pop: pop, purr: purr, sparkle: sparkle, tick: tick, swish: swish, lid: lid, crackle: crackle, enter: enter, lights: lights,
     unlock: function () { if (on) ac(); },
     isOn: function () { return on; },
     set: function (v) { on = !!v; try { localStorage.setItem('bs-sound', on ? 'on' : 'off'); } catch (e) { } if (on) ac(); else if (ctx) ctx.suspend(); }

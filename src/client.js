@@ -340,6 +340,8 @@
       resize: function (size) { if (api && borrowed) api.setSize(size, size); },
       onReady: function (f) { if (api) f(); else readyQ.push(f); },
       shadow: function (on) { if (api) api.setShadow(on); },
+      night: function (k) { if (api) api.setNight(k); },
+      tap: function () { if (api) api.tap(); },
       jump: function () { if (api) { api.setSleep(false); api.jump(560, 1); } },
       giveBack: function () {
         var el = borrowed; borrowed = null;
