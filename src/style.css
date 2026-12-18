@@ -623,7 +623,7 @@ html.intro #app{visibility:hidden}
 .in-snd[aria-pressed="true"] .x,.icon-btn.snd[aria-pressed="true"] .x{display:none}
 .in-stage{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding-top:calc(56px + env(safe-area-inset-top))}
 .in-stage::after{content:"";position:absolute;inset:0;background:radial-gradient(60% 55% at 50% 62%,rgba(255,236,196,.95),rgba(255,214,140,.55) 40%,rgba(255,200,120,0) 72%);opacity:0;transition:opacity .7s ease .35s;pointer-events:none}
-.in-scene{width:min(100%,1040px);height:min(58vh,620px);transition:transform 1.15s cubic-bezier(.72,0,.2,1),filter 1.15s ease}
+.in-scene{width:min(100%,1040px);height:var(--sceneH,min(58vh,620px));transition:transform 1.15s cubic-bezier(.72,0,.2,1),filter 1.15s ease}
 .in-scene .sc-svg{width:100%;height:100%;display:block}
 .in-snow{position:absolute!important;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
 .in-copy{z-index:4;text-align:center;padding:22px 22px calc(26px + env(safe-area-inset-bottom));transition:opacity .4s ease,transform .5s ease}
@@ -780,3 +780,5 @@ html[data-theme="light"]{--muted:#5a5953}
 .tile.wide .ill svg{stroke-width:1.1}
 .tile.wide h3,.tile.wide p{max-width:24ch}
 @media (min-width:700px){.tile.wide .ill{width:230px;height:230px;right:24px;bottom:-34px}}
+
+@media (max-height:700px){.in-lead{display:none}.in-copy{padding-top:12px}.in-go{margin-top:16px}}

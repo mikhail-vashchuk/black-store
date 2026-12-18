@@ -108,6 +108,13 @@
     '<p class="in-st"><b class="dot"></b>' + esc(st) + '</p></div>' +
     '<div class="in-hello" aria-live="polite"><p></p><button type="button" class="in-cont" data-in="cont">' + t('intro_continue') + '</button></div>';
   document.body.appendChild(ov);
+  /* сцена займає рівно вільне місце над текстом — на будь-якій висоті екрана */
+  function fit() {
+    var cp = ov.querySelector('.in-copy'), top = 56;
+    var h = Math.max(170, Math.min(innerHeight * 0.64, 660, innerHeight - cp.offsetHeight - top - 8));
+    ov.style.setProperty('--sceneH', Math.round(h) + 'px');
+  }
+  fit(); addEventListener('resize', fit);
   var go = ov.querySelector('.in-go');
   var kbd = false; addEventListener('keydown', function (e) { if (e.key === 'Tab' || e.key === 'Enter') kbd = true; });
   requestAnimationFrame(function () { ov.classList.add('on'); go.focus({ preventScroll: true }); });
