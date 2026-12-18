@@ -10,7 +10,7 @@ const FONTS = [
   ['montserrat-cyrillic-wght-normal.woff2', 'U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116'],
   ['montserrat-latin-wght-normal.woff2', 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD']
 ];
-const FAVICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#000"/><rect x="9" y="21" width="46" height="22" fill="none" stroke="#fff" stroke-width="2"/><text x="32" y="36.5" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="12" letter-spacing="2" fill="#fff">BS</text></svg>';
+const FAVICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#000"/><g transform="translate(5 4) scale(2.25)"><path d="M4.6 11.2 5.3 3.4 10 7.6M19.4 11.2 18.7 3.4 14 7.6" fill="#050506" stroke="#F4F4F1" stroke-width=".7" stroke-linejoin="round"/><path d="M12 7.1c4.5 0 7.8 2.4 8.3 5.4l1.9 1-1.9.8 1 1.6-2 .1c-1.5 2.5-4.1 3.9-7.3 3.9s-5.8-1.4-7.3-3.9l-2-.1 1-1.6-1.9-.8 1.9-1C4.2 9.5 7.5 7.1 12 7.1z" fill="#050506" stroke="#F4F4F1" stroke-width=".7" stroke-linejoin="round"/><path d="M5.9 4.9l.3 3.6 2.4-1.2zM18.1 4.9l-.3 3.6-2.4-1.2z" fill="#b5707b"/><g class="eye"><circle cx="8.9" cy="13" r="2.25" fill="#FFCC00"/><circle cx="15.1" cy="13" r="2.25" fill="#FFCC00"/><ellipse cx="9" cy="13.2" rx="1.05" ry="1.35" fill="#050506"/><ellipse cx="15.2" cy="13.2" rx="1.05" ry="1.35" fill="#050506"/><circle cx="8.3" cy="12.2" r=".5" fill="#fff"/><circle cx="14.5" cy="12.2" r=".5" fill="#fff"/></g><path d="M11.2 15.6h1.6l-.8.9z" fill="#c07a86"/></g></svg>';
 
 const rd = p => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const b64 = p => fs.readFileSync(p).toString('base64');
@@ -38,7 +38,7 @@ const ver = f => { try { return require('crypto').createHash('sha1').update(fs.r
 const SHOT_FILES = ['st-sako.webp', 'st-marstek.webp', 'dy-airwrap.webp'].filter(f => fs.existsSync(path.join(IMG_DIR, f)));
 function SHOTS(mode) { const o = {}; SHOT_FILES.forEach(f => { o[f] = mode === 'site' ? BASE + 'img/' + f : 'data:image/webp;base64,' + fs.readFileSync(path.join(IMG_DIR, f)).toString('base64'); }); return o; }
 const WINTER = (() => { const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Kyiv', month: 'numeric', day: 'numeric' }).formatToParts(new Date()); const m = +p.find(x => x.type === 'month').value, d = +p.find(x => x.type === 'day').value; return m === 12 || (m === 1 && d <= 14); })();
-const CAT_PNG = WINTER && fs.existsSync(path.join(ROOT, 'cat', 'cat-hat.png')) ? 'cat-hat.png' : 'cat.png';
+const CAT_PNG = WINTER && fs.existsSync(path.join(ROOT, 'cat', 'cat-scarf.png')) ? 'cat-scarf.png' : 'cat.png';
 function renderer(mode, extra) {
   return BS.make(Object.assign({
     lang: 'uk', rate: units.rate.usd_uah, rateDefault: units.rate.usd_uah,
@@ -128,8 +128,8 @@ function main() {
   ['parser.js', 'core.js', 'sound.js', 'client.js', 'intro.js'].forEach(f => fs.copyFileSync(path.join(ROOT, 'src', f), path.join(SITE, 'assets', f)));
   fs.copyFileSync(path.join(ROOT, 'cat', 'cat3d.bundle.js'), path.join(SITE, 'assets', 'cat3d.js'));
   fs.copyFileSync(path.join(ROOT, 'cat', 'cat.bin'), path.join(SITE, 'assets', 'cat.bin'));
-  ['cat.png', 'cat-hat.png'].forEach(f => { if (fs.existsSync(path.join(ROOT, 'cat', f))) fs.copyFileSync(path.join(ROOT, 'cat', f), path.join(SITE, 'assets', f)); });
-  const siteCss = `<link rel="preload" href="${BASE}fonts/${FONTS[0][0]}" as="font" type="font/woff2" crossorigin>\n<link rel="stylesheet" href="${BASE}assets/style.css?v=${ver(path.join(SITE, 'assets', 'style.css'))}">\n<link rel="preload" href="${BASE}assets/${CAT_PNG}" as="image">\n<link rel="preload" href="${BASE}assets/cat3d.js?v=${ver(path.join(SITE, 'assets', 'cat3d.js'))}" as="script">\n<link rel="preload" href="${BASE}assets/cat.bin?v=${ver(path.join(SITE, 'assets', 'cat.bin'))}" as="fetch" crossorigin>`;
+  ['cat.png', 'cat-hat.png', 'cat-scarf.png', 'gift.webp', 'gift-wrap.webp'].forEach(f => { if (fs.existsSync(path.join(ROOT, 'cat', f))) fs.copyFileSync(path.join(ROOT, 'cat', f), path.join(SITE, 'assets', f)); });
+  const siteCss = `<link rel="preload" href="${BASE}fonts/${FONTS[0][0]}" as="font" type="font/woff2" crossorigin>\n<link rel="stylesheet" href="${BASE}assets/style.css?v=${ver(path.join(SITE, 'assets', 'style.css'))}">\n<link rel="preload" href="${BASE}assets/${CAT_PNG}" as="image">\n<link rel="preload" href="${BASE}assets/${WINTER ? 'gift-wrap.webp' : 'gift.webp'}" as="image">\n<link rel="preload" href="${BASE}assets/cat3d.js?v=${ver(path.join(SITE, 'assets', 'cat3d.js'))}" as="script">\n<link rel="preload" href="${BASE}assets/cat.bin?v=${ver(path.join(SITE, 'assets', 'cat.bin'))}" as="fetch" crossorigin>`;
   const siteJs = ['parser.js', 'core.js', 'sound.js', 'client.js', 'intro.js'].map(f => `<script src="${BASE}assets/${f}?v=${ver(path.join(SITE, 'assets', f))}"></script>`).join('\n');
   const R = renderer('site');
   fs.writeFileSync(path.join(SITE, 'index.html'), page({ mode: 'site', R, css: siteCss, scripts: siteJs, page: { type: 'home' } }));

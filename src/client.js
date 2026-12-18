@@ -57,7 +57,7 @@
       else if (opts.anchor) { var a = document.getElementById(opts.anchor); if (a) a.scrollIntoView(); }
       else if (opts.y != null) window.scrollTo(0, opts.y);
       Cat.relayout(opts.vt ? 'hop' : 'snap');
-      spy(); syncSound();
+      spy(); syncSound(); heroSnow();
     };
     if (opts.vt && document.startViewTransition && !reduce) document.startViewTransition(go); else go();
     document.documentElement.lang = S.lang;
@@ -65,6 +65,26 @@
   }
 
   function syncSound() { if (!window.BSSound) return; $$('#sndBtn, [data-snd]').forEach(function (b) { b.setAttribute('aria-pressed', BSSound.isOn()); }); }
+
+  /* ---------- Сніг у першому екрані (взимку), лише поки його видно ---------- */
+  var heroSnow = (function () {
+    var cv = null, x = null, fl = [], raf = 0, on = false, W = 0, H = 0, last = 0, io3 = null;
+    function size() { if (!cv) return; var r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    function fr(now) {
+      if (!on) return; raf = requestAnimationFrame(fr); var dt = last ? Math.min(.05, (now - last) / 1000) : .016; last = now;
+      x.clearRect(0, 0, W, H); x.fillStyle = document.documentElement.dataset.theme === 'light' ? '#c9c4bb' : '#fff';
+      for (var i = 0; i < fl.length; i++) { var f = fl[i]; f.y += f.v * dt; f.s += dt * .7; f.x += Math.sin(f.s) * dt * 7; if (f.y > H + 4) { f.y = -4; f.x = Math.random() * W; } x.globalAlpha = f.a; x.beginPath(); x.arc(f.x, f.y, f.r, 0, 6.283); x.fill(); }
+    }
+    return function () {
+      if (!document.documentElement.classList.contains('winter') || reduce) return;
+      var c = $('#app .hero-snow'); if (!c || c === cv) return;
+      cv = c; x = cv.getContext('2d'); size(); fl = [];
+      for (var i = 0; i < Math.round(Math.min(70, W * H / 9000)); i++) fl.push({ x: Math.random() * W, y: Math.random() * H, r: .5 + Math.pow(Math.random(), 2) * 1.8, v: 8 + Math.random() * 16, s: Math.random() * 6, a: .18 + Math.random() * .4 });
+      if (io3) io3.disconnect();
+      io3 = new IntersectionObserver(function (es) { var v = es[0].isIntersecting; if (v && !on) { on = true; last = 0; raf = requestAnimationFrame(fr); } else if (!v) { on = false; cancelAnimationFrame(raf); } });
+      io3.observe(cv); addEventListener('resize', size);
+    };
+  })();
 
   /* ---------- Розділи: де я зараз ---------- */
   var spyIO = null, spyCur = '';
@@ -259,7 +279,7 @@
 
   /* ============ Кіт-підбирач: сидить на полиці біля підбору ============ */
   var Cat = (function () {
-    var box = null, cv = null, api = null, pointerAt = 0, sleepT = 0, io2 = null, loading = false, borrowed = null;
+    var box = null, cv = null, api = null, pointerAt = 0, sleepT = 0, io2 = null, loading = false, borrowed = null, readyQ = [];
     var G = { x: 0.5, y: 0.8895 };
     function webgl2() { try { return !!(window.WebGL2RenderingContext && document.createElement('canvas').getContext('webgl2')); } catch (e) { return false; } }
     function head() { var r = box.getBoundingClientRect(); return { x: r.left + r.width * G.x, y: r.top + r.height * (G.y - 0.66) }; }
@@ -281,9 +301,9 @@
         try {
           api = BSCat.createCat(cv, buf, D.catMeta, { theme: document.documentElement.dataset.theme, manual: reduce, hat: document.documentElement.classList.contains('winter') });
           window.__bsCat = api; if (reduce) api.renderOnce(1);
-          if (borrowed) { borrowed.appendChild(cv); api.setSize(borrowed.clientWidth, borrowed.clientHeight); api.lookAt(0, -20); var im = borrowed.querySelector('.in-cat-img'); if (im) im.remove(); }
           requestAnimationFrame(function () { box.classList.add('live'); if (!borrowed) lookDefault(); setTimeout(function () { if (api) api.blink(true); }, 700); });
           nap();
+          readyQ.splice(0).forEach(function (f) { try { f(); } catch (x) { } });
         } catch (e) { if (cv.parentNode) cv.parentNode.removeChild(cv); cv = null; }
       };
       var bin = function () {
@@ -314,10 +334,12 @@
       G: G,
       /* вхід у магазин позичає живого кота на великий екран, потім повертає на полицю */
       borrow: function (el, size) {
-        borrowed = el;
         if (!api || !cv) return false;
-        el.appendChild(cv); api.setActive(true); api.setSleep(false); api.setSize(size, size); api.lookAt(0, -20); return true;
+        borrowed = el; el.appendChild(cv); api.setActive(true); api.setSleep(false); api.setSize(size, size); return true;
       },
+      resize: function (size) { if (api && borrowed) api.setSize(size, size); },
+      onReady: function (f) { if (api) f(); else readyQ.push(f); },
+      gift: function (cmd, cb) { if (!api) return false; if (cmd === 'show') api.giftShow(true); else if (cmd === 'open') api.giftOpen(cb); else if (cmd === 'end') api.giftEnd(); return true; },
       giveBack: function () {
         var el = borrowed; borrowed = null;
         if (!box || !document.contains(box)) box = $('#app .cat-box');
@@ -416,9 +438,9 @@
   var hr = hashRoute();
   if (hr && hr.type === 'product') S.route = hr;
   var needRender = D.mode === 'demo' || S.lang !== 'uk' || (hr && hr.type === 'product') || kyiv().ymd !== D.today;
-  if (needRender) render({ anchor: hr && hr.anchor }); else { enhance(); spy(); syncSound(); }
+  if (needRender) render({ anchor: hr && hr.anchor }); else { enhance(); spy(); syncSound(); heroSnow(); }
   setInterval(status, 60000);
   Cat.start();
   mk();
-  window.BSApp = { R: R, Cat: Cat, isOpen: isOpen, hour: function () { return kyiv().hour; }, catPng: D.catPng || (D.base + 'assets/cat.png'), syncSound: syncSound };
+  window.BSApp = { R: R, Cat: Cat, isOpen: isOpen, hour: function () { return kyiv().hour; }, catPng: D.catPng || (D.base + 'assets/cat.png'), giftPng: function (w) { return D.base + 'assets/' + (w ? 'gift-wrap.webp' : 'gift.webp'); }, syncSound: syncSound };
 })();

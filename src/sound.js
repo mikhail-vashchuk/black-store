@@ -70,8 +70,32 @@
     o.type = 'square'; o.frequency.value = 2200; env(g, t, .001, .035, .03); o.connect(g); g.connect(master); o.start(t); o.stop(t + .04);
   }
 
+  /* шурхіт атласної стрічки */
+  function swish() {
+    if (!ok()) return; var t = ctx.currentTime + .005, n = noise(t, .28), bp = ctx.createBiquadFilter(), g = ctx.createGain();
+    bp.type = 'bandpass'; bp.Q.value = .8; bp.frequency.setValueAtTime(4200, t); bp.frequency.exponentialRampToValueAtTime(1800, t + .24);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(.14, t + .04); g.gain.exponentialRampToValueAtTime(0.0001, t + .26);
+    n.connect(bp); bp.connect(g); g.connect(master);
+  }
+  /* кришка коробки знімається з тихим «пуф», як у коробки з-під телефона */
+  function lid() {
+    if (!ok()) return; var t = ctx.currentTime + .005, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(140, t + .12);
+    env(g, t, .004, .22, .14); o.connect(g); g.connect(master); o.start(t); o.stop(t + .2);
+    var n = noise(t, .12), lp = ctx.createBiquadFilter(), g2 = ctx.createGain(); lp.type = 'lowpass'; lp.frequency.value = 900;
+    env(g2, t, .003, .12, .1); n.connect(lp); lp.connect(g2); g2.connect(master);
+  }
+  /* конфеті: дрібне іскристе потріскування */
+  function crackle() {
+    if (!ok()) return; var t0 = ctx.currentTime + .01;
+    for (var i = 0; i < 26; i++) {
+      var t = t0 + Math.pow(Math.random(), 1.6) * .7, n = noise(t, .02), hp = ctx.createBiquadFilter(), g = ctx.createGain();
+      hp.type = 'bandpass'; hp.frequency.value = 3000 + Math.random() * 5000; hp.Q.value = 3;
+      env(g, t, .001, .05 + Math.random() * .05, .018); n.connect(hp); hp.connect(g); g.connect(master);
+    }
+  }
   window.BSSound = {
-    bell: bell, whoosh: whoosh, pop: pop, purr: purr, sparkle: sparkle, tick: tick,
+    bell: bell, whoosh: whoosh, pop: pop, purr: purr, sparkle: sparkle, tick: tick, swish: swish, lid: lid, crackle: crackle,
     unlock: function () { if (on) ac(); },
     isOn: function () { return on; },
     set: function (v) { on = !!v; try { localStorage.setItem('bs-sound', on ? 'on' : 'off'); } catch (e) { } if (on) ac(); else if (ctx) ctx.suspend(); }

@@ -3,3 +3,4 @@ site/
 dist/
 cat/cat3d.bundle.js
 *.log
+__pycache__/

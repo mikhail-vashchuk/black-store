@@ -3,9 +3,10 @@ import {
   WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, BufferGeometry, BufferAttribute, Float32BufferAttribute,
   MeshPhysicalMaterial, MeshStandardMaterial, MeshBasicMaterial, SphereGeometry, TorusGeometry, CylinderGeometry, PlaneGeometry,
   TubeGeometry, CatmullRomCurve3, Vector3, Color, CanvasTexture, DirectionalLight, HemisphereLight, PMREMGenerator,
-  ACESFilmicToneMapping, SRGBColorSpace, DoubleSide, MathUtils, Shape, ExtrudeGeometry, ShaderMaterial, ConeGeometry, LatheGeometry, Vector2, Quaternion
+  ACESFilmicToneMapping, SRGBColorSpace, DoubleSide, MathUtils, Shape, ExtrudeGeometry, ShaderMaterial, ConeGeometry, LatheGeometry, Vector2, Quaternion, BoxGeometry, InstancedMesh, Object3D, PointLight, RepeatWrapping
 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 const YELLOW = 0xFFCC00;
 
@@ -33,8 +34,8 @@ function irisCanvas() {
 }
 function drawIris(c, dilate) {
   const W = c.width, H = c.height, ctx = c.getContext('2d'), img = ctx.createImageData(W, H), d = img.data;
-  const thIris = 68 * Math.PI / 180, sI = Math.sin(thIris);
-  const ph = 0.80 * sI, pw = (0.10 + 0.62 * dilate) * ph;
+  const thIris = 74 * Math.PI / 180, sI = Math.sin(thIris);
+  const ph = 0.7 * sI, pw = (0.42 + 0.5 * dilate) * ph;
   for (let y = 0; y < H; y++) {
     const th = (y + .5) / H * Math.PI, st = Math.sin(th);
     for (let x = 0; x < W; x++) {
@@ -42,21 +43,60 @@ function drawIris(c, dilate) {
       const X = -st * Math.cos(phi), Y = -st * Math.sin(phi);
       let r, g, b;
       if (th < thIris) {
-        const rr = st / sI;                       // 0 у центрі → 1 на краю райдужки
-        const fib = 0.5 + 0.5 * Math.sin(phi * 47 + Math.sin(phi * 13) * 2.2) * Math.sin(phi * 23 + 1.3);
-        const k = Math.min(1, rr);
-        r = 255 - 35 * k; g = 214 - 70 * k * k; b = 70 - 50 * k;
-        r *= 0.9 + 0.1 * fib; g *= 0.86 + 0.14 * fib;
-        if (rr > 0.86) { const e = (rr - 0.86) / 0.14; r *= 1 - 0.75 * e; g *= 1 - 0.8 * e; b *= 1 - 0.8 * e; } // темний обідок
-        if (rr < 0.5) { const e = 1 - rr / 0.5; g += 18 * e; r += 0 * e; b += 10 * e; }
+        const rr = st / sI, k = Math.min(1, rr);
+        const fib = 0.5 + 0.5 * Math.sin(phi * 38 + Math.sin(phi * 11) * 2);
+        /* від світлого лимонного в центрі до глибокого бурштину на краю */
+        r = 255 - 22 * k; g = 226 - 86 * k * k; b = 96 - 80 * k;
+        r *= 0.93 + 0.07 * fib; g *= 0.9 + 0.1 * fib;
+        if (Y < 0) { const e = Math.min(1, -Y / sI); r *= 1 - 0.18 * e; g *= 1 - 0.22 * e; }      // верх у тіні від повіки
+        if (rr > 0.84) { const e = (rr - 0.84) / 0.16; r *= 1 - 0.8 * e; g *= 1 - 0.85 * e; b *= 1 - 0.85 * e; }
         const pu = (X / pw) ** 2 + (Y / ph) ** 2;
-        if (pu < 1) { r = 6; g = 6; b = 9; }
-        else if (pu < 1.25) { const e = (pu - 1) / 0.25; r = 6 + (r - 6) * e; g = 6 + (g - 6) * e; b = 9 + (b - 9) * e; }
-      } else { r = 14; g = 12; b = 12; }
+        if (pu < 1) { r = 8; g = 7; b = 12; }
+        else if (pu < 1.18) { const e = (pu - 1) / 0.18; r = 8 + (r - 8) * e; g = 7 + (g - 7) * e; b = 12 + (b - 12) * e; }
+      } else { r = 58; g = 34; b = 8; }
       const i = (y * W + x) * 4; d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255;
     }
   }
   ctx.putImageData(img, 0, 0);
+}
+
+/* в'язана текстура шарфа: жовті петлі «косичкою», чорні смужки */
+function knitTex() {
+  const mk = (w, h, stripes) => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
+    const b = document.createElement('canvas'); b.width = w; b.height = h; const y = b.getContext('2d');
+    x.fillStyle = '#F6C400'; x.fillRect(0, 0, w, h); y.fillStyle = '#808080'; y.fillRect(0, 0, w, h);
+    stripes.forEach(([a, bb]) => { x.fillStyle = '#121212'; x.fillRect(0, a * h, w, (bb - a) * h); });
+    const cw = 16, ch = 12;
+    for (let j = 0; j < h / ch; j++) for (let i = 0; i < w / cw; i++) {
+      const cx = i * cw + cw / 2, cy = j * ch + ch / 2;
+      for (const sgn of [-1, 1]) {
+        const gx = y.createLinearGradient(cx, cy - ch / 2, cx, cy + ch / 2); gx.addColorStop(0, '#3a3a3a'); gx.addColorStop(.5, '#e8e8e8'); gx.addColorStop(1, '#3a3a3a');
+        y.fillStyle = gx; y.beginPath(); y.ellipse(cx + sgn * cw * 0.22, cy, cw * 0.24, ch * 0.62, sgn * 0.5, 0, Math.PI * 2); y.fill();
+        x.fillStyle = 'rgba(0,0,0,.10)'; x.beginPath(); x.ellipse(cx + sgn * cw * 0.22, cy + ch * 0.3, cw * 0.2, ch * 0.2, sgn * 0.5, 0, Math.PI * 2); x.fill();
+      }
+    }
+    const t1 = new CanvasTexture(c); t1.colorSpace = SRGBColorSpace; const t2 = new CanvasTexture(b);
+    [t1, t2].forEach(t => { t.wrapS = t.wrapT = RepeatWrapping; t.anisotropy = 4; });
+    return [t1, t2];
+  };
+  const [map, bump] = mk(256, 96, []); map.repeat.set(5, 1); bump.repeat.set(5, 1);
+  const [mapEnd, bumpEnd] = mk(64, 192, [[0.72, 0.78], [0.84, 0.9]]);
+  return { map, bump, mapEnd, bumpEnd };
+}
+
+/* логотип на коробці: тонка рамка, BLACK STORE, рисочка і SERVICE */
+function logoCanvas() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 320; const x = c.getContext('2d');
+  x.strokeStyle = '#F4F4F1'; x.lineWidth = 6; x.strokeRect(70, 40, 884, 170);
+  x.fillStyle = '#F4F4F1'; x.font = '500 84px Montserrat, "Montserrat Variable", Arial, sans-serif'; x.textBaseline = 'middle';
+  const word = 'BLACK STORE', sp = 26; let w = 0; for (const ch of word) w += x.measureText(ch).width + sp; w -= sp;
+  let px = 512 - w / 2; for (const ch of word) { x.fillText(ch, px, 128); px += x.measureText(ch).width + sp; }
+  x.font = '500 34px Montserrat, "Montserrat Variable", Arial, sans-serif'; x.fillStyle = '#A3A29B';
+  const s2 = 'SERVICE', sp2 = 12; let w2 = 0; for (const ch of s2) w2 += x.measureText(ch).width + sp2; w2 -= sp2;
+  let p2 = 954 - w2; const y2 = 262; for (const ch of s2) { x.fillText(ch, p2, y2); p2 += x.measureText(ch).width + sp2; }
+  x.fillRect(954 - w2 - 90, y2 - 2, 64, 4);
+  return c;
 }
 
 function tagCanvas() {
@@ -95,21 +135,21 @@ class Tail {
     this.geo.setIndex(idx);
     this.mesh = new Mesh(this.geo, mat);
     this.mesh.frustumCulled = false;
-    this.base = [new Vector3(0, 0.07, -0.24), new Vector3(0.12, 0.035, -0.27), new Vector3(0.235, 0.03, -0.16),
-      new Vector3(0.255, 0.03, 0.01), new Vector3(0.2, 0.032, 0.15), new Vector3(0.09, 0.034, 0.215)];
+    this.base = [new Vector3(0, 0.07, -0.14), new Vector3(0.1, 0.045, -0.175), new Vector3(0.2, 0.06, -0.12),
+      new Vector3(0.245, 0.15, -0.06), new Vector3(0.235, 0.26, -0.04), new Vector3(0.185, 0.31, -0.03), new Vector3(0.15, 0.285, -0.02)];
     this.update(0, 0);
   }
   update(t, lift) {
     const pts = this.base.map((p, i) => {
       const k = i / (this.base.length - 1), w = k * k;
-      return new Vector3(p.x + Math.sin(t * 1.7 + i * .6) * 0.012 * w, p.y + (lift * 0.16 + Math.max(0, Math.sin(t * 0.9)) * 0.05) * w * w, p.z + Math.sin(t * 1.3 + i) * 0.01 * w);
+      return new Vector3(p.x + Math.sin(t * 1.7 + i * .6) * 0.03 * w, p.y + (lift * 0.08 + Math.max(0, Math.sin(t * 0.9)) * 0.02) * w * w, p.z + Math.sin(t * 1.3 + i) * 0.03 * w);
     });
     const curve = new CatmullRomCurve3(pts, false, 'centripetal');
     const fr = curve.computeFrenetFrames(this.N, false);
     const P = this.pos; let o = 0;
     for (let i = 0; i <= this.N; i++) {
       const u = i / this.N, c = curve.getPointAt(u);
-      const rad = 0.036 * (1 - u * 0.42) * (u > 0.93 ? Math.sqrt(Math.max(0, 1 - ((u - 0.93) / 0.07) ** 2)) * 0.9 + 0.1 : 1);
+      const rad = 0.044 * (1 - u * 0.3) * (u > 0.93 ? Math.sqrt(Math.max(0, 1 - ((u - 0.93) / 0.07) ** 2)) * 0.9 + 0.1 : 1);
       const n = fr.normals[i], b = fr.binormals[i];
       for (let j = 0; j < this.R; j++) {
         const a = j / this.R * Math.PI * 2, cs = Math.cos(a), sn = Math.sin(a);
@@ -156,31 +196,6 @@ function addFur(parent, geo, mesh, scale) {
   furMats.forEach((m0, i) => { const m = scale ? m0.clone() : m0; if (scale) { m.uniforms = Object.assign({}, m0.uniforms, { uScale: { value: scale } }); } const sh = new Mesh(geo, m); sh.position.copy(mesh.position); sh.rotation.copy(mesh.rotation); sh.scale.copy(mesh.scale); sh.renderOrder = 1 + i; sh.frustumCulled = false; parent.add(sh); });
 }
 
-function hatGeometry() {
-  /* вигнутий конус: кільця вздовж кривої, радіус зменшується до кінчика */
-  const curve = new CatmullRomCurve3([new Vector3(0, 0, 0), new Vector3(0.006, 0.07, -0.004), new Vector3(0.03, 0.13, -0.02), new Vector3(0.085, 0.155, -0.05), new Vector3(0.125, 0.12, -0.07)]);
-  const SEG = 40, RAD = 22, pos = [], idx = [];
-  const frames = curve.computeFrenetFrames(SEG, false);
-  for (let i = 0; i <= SEG; i++) {
-    const k = i / SEG, c = curve.getPointAt(k), r = 0.064 * Math.pow(1 - k, 0.85) + 0.004;
-    const N = frames.normals[i], B = frames.binormals[i];
-    for (let j = 0; j <= RAD; j++) {
-      const a = j / RAD * Math.PI * 2, cs = Math.cos(a), sn = Math.sin(a);
-      const wob = 1 + 0.04 * Math.sin(a * 3 + k * 6) * k;
-      pos.push(c.x + r * wob * (cs * N.x + sn * B.x), c.y + r * wob * (cs * N.y + sn * B.y), c.z + r * wob * (cs * N.z + sn * B.z));
-    }
-  }
-  for (let i = 0; i < SEG; i++) for (let j = 0; j < RAD; j++) { const a = i * (RAD + 1) + j, b = a + RAD + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
-  const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-  return { geo: g, tip: curve.getPointAt(1) };
-}
-function fuzzTex() {
-  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
-  x.fillStyle = '#f2eee6'; x.fillRect(0, 0, 128, 128);
-  for (let i = 0; i < 2600; i++) { const v = 200 + Math.random() * 55; x.fillStyle = `rgba(${v},${v - 4},${v - 12},.55)`; x.fillRect(Math.random() * 128, Math.random() * 128, 1 + Math.random() * 2, 1); }
-  const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; return t;
-}
-
 export function createCat(canvas, buf, meta, opts = {}) {
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power', preserveDrawingBuffer: !!opts.preserve });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, opts.maxDpr || 2));
@@ -198,23 +213,26 @@ export function createCat(canvas, buf, meta, opts = {}) {
   const rimR = new DirectionalLight(0xffe2a0, 2.2); rimR.position.set(2.6, 1.2, -2.2); scene.add(rimR);
 
   const parts = decode(buf, meta);
-  const fur = new MeshPhysicalMaterial({ color: 0x050506, roughness: 0.84, metalness: 0, sheen: 0.9, sheenRoughness: 0.5, sheenColor: new Color(0x5e574e), envMapIntensity: 0.16 });
+  /* матовий оксамит, як у колекційної фігурки: м'який відблиск по краях */
+  const fur = new MeshPhysicalMaterial({ color: 0x0a0a0c, roughness: 0.86, metalness: 0, sheen: 1, sheenRoughness: 0.42, sheenColor: new Color(0x6d665c), envMapIntensity: 0.2 });
 
-  const root = new Group(); scene.add(root);     // переміщення при стрибку
+  const world = new Group(); world.scale.setScalar(1.16); scene.add(world);
+  const root = new Group(); world.add(root);     // переміщення при стрибку
   const pose = new Group(); root.add(pose);      // присідання/витягування
-  const body = new Mesh(parts.body, fur); pose.add(body); addFur(pose, parts.body, body);
+  const body = new Mesh(parts.body, fur); pose.add(body); addFur(pose, parts.body, body, 0.7);
 
   const shadowMat = new MeshBasicMaterial({ map: contactShadow(), transparent: true, depthWrite: false, opacity: 0.6 });
-  const shadow = new Mesh(new PlaneGeometry(0.95, 0.75), shadowMat);
-  shadow.rotation.x = -Math.PI / 2; shadow.position.set(0.03, 0.001, -0.02); root.add(shadow);
+  const shadow = new Mesh(new PlaneGeometry(0.9, 0.7), shadowMat);
+  shadow.rotation.x = -Math.PI / 2; shadow.position.set(0.02, 0.001, 0.0); root.add(shadow);
 
-  const tail = new Tail(fur); pose.add(tail.mesh); addFur(pose, tail.geo, tail.mesh);
+  const tail = new Tail(fur); pose.add(tail.mesh); addFur(pose, tail.geo, tail.mesh, 0.7);
 
-  /* нашийник у кольорі бренду з маленьким білим цінником */
-  const collarMat = new MeshPhysicalMaterial({ color: YELLOW, roughness: 0.42, clearcoat: 0.4, clearcoatRoughness: 0.4 });
-  const collar = new Mesh(new TorusGeometry(0.106, 0.012, 12, 64), collarMat);
-  collar.position.set(0, 0.535, 0.05); collar.rotation.x = Math.PI / 2 - 0.36; pose.add(collar);
-  const tagPivot = new Group(); tagPivot.position.set(0, 0.505, 0.166); pose.add(tagPivot);
+  /* нашийник у кольорі бренду з білим жетоном (поза сезоном) */
+  const collarG = new Group(); pose.add(collarG);
+  const collarMat = new MeshPhysicalMaterial({ color: YELLOW, roughness: 0.4, clearcoat: 0.5, clearcoatRoughness: 0.35 });
+  const collar = new Mesh(new TorusGeometry(0.122, 0.015, 12, 64), collarMat);
+  collar.position.set(0, 0.3, 0.032); collar.rotation.x = Math.PI / 2 - 0.3; collar.scale.set(1, 1, 0.82); collarG.add(collar);
+  const tagPivot = new Group(); tagPivot.position.set(0, 0.272, 0.142); collarG.add(tagPivot);
   const ring = new Mesh(new TorusGeometry(0.008, 0.0018, 8, 20), new MeshStandardMaterial({ color: 0xcfcfcf, metalness: 1, roughness: 0.3 }));
   ring.position.set(0, -0.002, 0.004); tagPivot.add(ring);
   const tagTex = new CanvasTexture(tagCanvas()); tagTex.colorSpace = SRGBColorSpace; tagTex.anisotropy = 4;
@@ -226,62 +244,206 @@ export function createCat(canvas, buf, meta, opts = {}) {
   const uv = tagGeo.attributes.uv, pp = tagGeo.attributes.position;
   for (let i = 0; i < uv.count; i++) uv.setXY(i, (pp.getX(i) + tw / 2) / tw, (pp.getY(i) + th) / th);
   const tag = new Mesh(tagGeo, new MeshStandardMaterial({ map: tagTex, roughness: 0.55 }));
-  tag.position.set(0, -0.008, 0.004); tag.rotation.x = -0.12; tagPivot.add(tag);
+  tag.position.set(0, -0.008, 0.004); tag.rotation.x = -0.25; tagPivot.add(tag);
+
+  /* зимою — в'язаний шарф у жовтому кольорі бренду з чорними смужками */
+  const scarf = new Group(); pose.add(scarf);
+  const knit = knitTex();
+  const scarfMat = new MeshPhysicalMaterial({ color: 0xffeeaa, map: knit.map, bumpMap: knit.bump, bumpScale: 2.4, roughness: 0.94, sheen: 0.3, sheenColor: new Color(0xffd23a), sheenRoughness: 0.7 });
+  const wrap = new Mesh(new TorusGeometry(0.126, 0.046, 24, 72), scarfMat);
+  wrap.position.set(0, 0.315, 0.03); wrap.rotation.x = Math.PI / 2 - 0.32; wrap.scale.set(1.02, 1, 0.72); scarf.add(wrap);
+  const knot = new Mesh(new SphereGeometry(0.042, 24, 16), scarfMat); knot.position.set(0.075, 0.292, 0.152); knot.scale.set(1, 0.85, 0.8); scarf.add(knot);
+  const endPivot = new Group(); endPivot.position.set(0.082, 0.272, 0.172); endPivot.rotation.set(-0.2, 0.2, 0.14); scarf.add(endPivot);
+  const endMat = scarfMat.clone(); endMat.map = knit.mapEnd; endMat.bumpMap = knit.bumpEnd;
+  const endGeo = new BoxGeometry(0.074, 0.17, 0.024, 2, 8, 1); endGeo.translate(0, -0.085, 0);
+  const scarfEnd = new Mesh(endGeo, endMat); endPivot.add(scarfEnd);
+  const fringeMat = new MeshStandardMaterial({ color: 0xF3C200, roughness: 0.95 });
+  for (let i = 0; i < 6; i++) { const f = new Mesh(new CylinderGeometry(0.0035, 0.003, 0.03, 6), fringeMat); f.position.set(-0.03 + i * 0.012, -0.185, 0); f.rotation.z = (i - 2.5) * 0.04; endPivot.add(f); }
+  scarf.visible = !!(opts.scarf || opts.hat); collarG.visible = !scarf.visible;
 
   /* голова */
-  const head = new Group(); head.position.set(0, 0.585, 0.06); head.scale.setScalar(1.16); pose.add(head);
-  const headMesh = new Mesh(parts.head, fur); headMesh.position.set(0, -0.655, -0.055); head.add(headMesh); addFur(head, parts.head, headMesh, 0.55);
+  const PIV = new Vector3(0, 0.33, 0.02);
+  const head = new Group(); head.position.copy(PIV); pose.add(head);
+  const H = (x, y, z) => new Vector3(x - PIV.x, y - PIV.y, z - PIV.z);
+  const headMesh = new Mesh(parts.head, fur); headMesh.position.set(-PIV.x, -PIV.y, -PIV.z); head.add(headMesh); addFur(head, parts.head, headMesh, 0.5);
   const ears = [];
   for (const sx of [-1, 1]) {
-    const ear = new Group(); ear.position.set(sx * 0.082, 0.845 - 0.655, 0.042 - 0.055);
-    ear.rotation.set(-0.12, sx * 0.28, -sx * 0.34);
-    const m = new Mesh(parts.ear, fur); ear.add(m); addFur(ear, parts.ear, m, 0.5); head.add(ear);
-    /* внутрішній бік вуха — темно-рожевий, як у справжнього чорного кота */
-    const inner = new Mesh(new ConeGeometry(0.033, 0.082, 24, 1, true), new MeshPhysicalMaterial({ color: 0x3a2427, roughness: 0.7, sheen: 0.6, sheenColor: new Color(0x6d4a4c), side: DoubleSide }));
-    inner.scale.set(1, 1, 0.32); inner.position.set(0, 0.046, 0.014); ear.add(inner);
+    const ear = new Group(); ear.position.copy(H(sx * 0.126, 0.6, -0.012));
+    ear.rotation.set(-0.16, sx * 0.14, -sx * 0.36);
+    const m = new Mesh(parts.ear, fur); ear.add(m); addFur(ear, parts.ear, m, 0.45); head.add(ear);
+    /* внутрішній бік вуха — пильно-рожевий */
+    const inner = new Mesh(new ConeGeometry(0.05, 0.12, 28, 1, true), new MeshPhysicalMaterial({ color: 0x5a3038, roughness: 0.7, sheen: 0.7, sheenColor: new Color(0x9a6a70), side: DoubleSide }));
+    inner.scale.set(1, 1, 0.3); inner.position.set(0, 0.066, 0.018); ear.add(inner);
     ears.push({ g: ear, base: ear.rotation.z, sx, flick: 0 });
   }
-  const irisC = irisCanvas(); const irisTex = new CanvasTexture(irisC); irisTex.colorSpace = SRGBColorSpace;
-  let dilate = opts.theme === 'light' ? 0.08 : 0.95, dilateTo = dilate; drawIris(irisC, dilate); irisTex.needsUpdate = true;
-  const eyeMat = new MeshPhysicalMaterial({ map: irisTex, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.03, emissive: new Color(0xffc400), emissiveMap: irisTex, emissiveIntensity: 0.08 });
-  const eyeGeo = new SphereGeometry(0.034, 40, 28); eyeGeo.rotateX(Math.PI / 2);
+  const irisC = irisCanvas(); const irisTex = new CanvasTexture(irisC); irisTex.colorSpace = SRGBColorSpace; irisTex.anisotropy = 4;
+  let dilate = opts.theme === 'light' ? 0.25 : 0.95, dilateTo = dilate; drawIris(irisC, dilate); irisTex.needsUpdate = true;
+  const eyeMat = new MeshPhysicalMaterial({ map: irisTex, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.02, emissive: new Color(0xffc400), emissiveMap: irisTex, emissiveIntensity: 0.12 });
+  const eyeGeo = new SphereGeometry(0.06, 48, 32); eyeGeo.rotateX(Math.PI / 2);
+  const glintMat = new MeshBasicMaterial({ color: 0xffffff });
   const eyes = [];
-  for (const [x, y, z] of [[-0.052, 0.776, 0.142], [0.052, 0.776, 0.142]]) {
-    const g = new Group(); g.position.set(x, y - 0.655, z - 0.055 + 0.004); g.scale.setScalar(1.04);
-    const e = new Mesh(eyeGeo, eyeMat); e.rotation.set(0.04, Math.sign(x) * 0.16, 0); g.add(e); head.add(g);
-    const liner = new Mesh(new TorusGeometry(0.0345, 0.0042, 10, 40), new MeshPhysicalMaterial({ color: 0x050505, roughness: 0.35, clearcoat: 0.6 }));
-    liner.rotation.set(0, Math.sign(x) * 0.16, 0); liner.position.z = 0.004; liner.scale.set(1.05, 0.92, 1); g.add(liner);
-    eyes.push({ g, e, baseY: Math.sign(x) * 0.16 });
+  for (const [x, y, z] of [[-0.083, 0.497, 0.152], [0.083, 0.497, 0.152]]) {
+    const sxe = Math.sign(x);
+    const g = new Group(); g.position.copy(H(x, y, z));
+    const e = new Mesh(eyeGeo, eyeMat); e.rotation.set(0.02, sxe * 0.12, 0); g.add(e); head.add(g);
+    const liner = new Mesh(new TorusGeometry(0.0605, 0.0055, 10, 48), new MeshPhysicalMaterial({ color: 0x050505, roughness: 0.4 }));
+    liner.rotation.set(0, sxe * 0.12, 0); liner.position.z = 0.012; liner.scale.set(1.0, 0.98, 1); g.add(liner);
+    /* відблиски не крутяться разом з оком — як справжнє світло на склі */
+    const g1 = new Mesh(new SphereGeometry(0.0125, 16, 12), glintMat); g1.position.set(-0.02 + sxe * 0.004, 0.024, 0.052); g1.scale.set(1, 1.1, 0.4); g.add(g1);
+    const g2 = new Mesh(new SphereGeometry(0.0062, 12, 10), glintMat); g2.position.set(0.019 + sxe * 0.003, -0.019, 0.055); g2.scale.set(1, 1, 0.4); g.add(g2);
+    eyes.push({ g, e, baseY: sxe * 0.12 });
   }
-  const nose = new Mesh(new SphereGeometry(1, 20, 14), new MeshPhysicalMaterial({ color: 0x1d1a1a, roughness: 0.32, clearcoat: 0.6 }));
-  nose.scale.set(0.0165, 0.0105, 0.012); nose.position.set(0, 0.753 - 0.655, 0.185 - 0.055); nose.rotation.x = 0.35; head.add(nose);
-  /* вуса */
-  const whMat = new MeshStandardMaterial({ color: 0xdcd8d0, roughness: 0.5, transparent: true, opacity: 0.8 });
-  for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) {
-    const s = new Vector3(sx * 0.047, 0.733 - i * 0.008 - 0.655, 0.17 - i * 0.004 - 0.055);
-    const dir = new Vector3(sx * 1, -0.06 - i * 0.11, 0.34 - i * 0.1).normalize();
-    const L = 0.19 + (i === 1 || i === 2 ? 0.03 : 0);
-    const pts = [0, 0.33, 0.66, 1].map(k => s.clone().addScaledVector(dir, L * k).add(new Vector3(0, -k * k * 0.03, 0)));
-    const w = new Mesh(new TubeGeometry(new CatmullRomCurve3(pts), 8, 0.0008, 4), whMat); head.add(w);
-  }
+  /* носик пильно-рожевий, ротик «ω» */
+  const noseShape = new Shape(); noseShape.moveTo(-0.019, 0.006); noseShape.quadraticCurveTo(0, 0.014, 0.019, 0.006); noseShape.quadraticCurveTo(0.012, -0.012, 0, -0.016); noseShape.quadraticCurveTo(-0.012, -0.012, -0.019, 0.006);
+  const noseGeo = new ExtrudeGeometry(noseShape, { depth: 0.008, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.005, bevelSegments: 4, curveSegments: 12 });
+  const nose = new Mesh(noseGeo, new MeshPhysicalMaterial({ color: 0x7a4450, roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.2 }));
+  nose.position.copy(H(0, 0.442, 0.2)); nose.rotation.x = -0.3; head.add(nose);
+  const mouthMat = new MeshStandardMaterial({ color: 0x4a3c40, roughness: 0.6 });
   for (const sx of [-1, 1]) {
-    const s = new Vector3(sx * 0.055, 0.815 - 0.655, 0.13 - 0.055);
-    const pts = [0, .5, 1].map(k => s.clone().add(new Vector3(sx * 0.06 * k, 0.05 * k - k * k * 0.02, 0.02 * k)));
-    head.add(new Mesh(new TubeGeometry(new CatmullRomCurve3(pts), 6, 0.0009, 4), whMat));
+    const pts = [0, 0.5, 1].map(k => H(sx * 0.024 * k, 0.418 - Math.sin(k * Math.PI) * 0.01 + k * 0.004, 0.214 - k * 0.006));
+    head.add(new Mesh(new TubeGeometry(new CatmullRomCurve3(pts), 10, 0.0022, 6), mouthMat));
+  }
+  head.add(new Mesh(new TubeGeometry(new CatmullRomCurve3([H(0, 0.43, 0.216), H(0, 0.418, 0.216)]), 2, 0.0022, 6), mouthMat));
+  /* вуса */
+  const whMat = new MeshStandardMaterial({ color: 0xe8e4dc, roughness: 0.5, transparent: true, opacity: 0.85 });
+  for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) {
+    const s0 = H(sx * 0.07, 0.425 - i * 0.012, 0.19 - i * 0.006);
+    const dir = new Vector3(sx, 0.1 - i * 0.13, 0.22 - i * 0.07).normalize();
+    const L = 0.2 + (i === 1 ? 0.03 : 0);
+    const pts = [0, 0.33, 0.66, 1].map(k => s0.clone().addScaledVector(dir, L * k).add(new Vector3(0, -k * k * 0.025, 0)));
+    head.add(new Mesh(new TubeGeometry(new CatmullRomCurve3(pts), 8, 0.0011, 4), whMat));
   }
 
-  /* новорічний ковпак — лише в сезон (з 1 грудня до 14 січня), вмикає сторінка */
-  const hat = new Group(); hat.position.set(-0.012, 0.215, -0.02); hat.rotation.set(-0.18, 0.1, 0.3); hat.visible = !!opts.hat; head.add(hat);
-  {
-    const H = hatGeometry();
-    const velvet = new MeshPhysicalMaterial({ color: 0x9e1020, roughness: 0.78, sheen: 1, sheenRoughness: 0.45, sheenColor: new Color(0xff8a8a), envMapIntensity: 0.25 });
-    const cone = new Mesh(H.geo, velvet); hat.add(cone);
-    const fz = fuzzTex(); fz.wrapS = fz.wrapT = 1000;
-    const furWhite = new MeshPhysicalMaterial({ color: 0xffffff, map: fz, roughness: 1, sheen: 1, sheenColor: new Color(0xffffff), sheenRoughness: 0.8, envMapIntensity: 0.35 });
-    const brim = new Mesh(new TorusGeometry(0.066, 0.021, 16, 48), furWhite); brim.rotation.x = Math.PI / 2; brim.scale.set(1, 1, 0.85); hat.add(brim);
-    const pom = new Mesh(new SphereGeometry(0.024, 24, 18), furWhite); pom.position.copy(H.tip); hat.add(pom);
-    hat.userData.pom = pom; hat.userData.tip = H.tip.clone();
+  /* ---------- вхід: чорна коробка BLACK STORE, взимку — з жовтою стрічкою й бантом ---------- */
+  const G = { on: false, t0: -1, done: null, tease: 2.2, teaseT: -1, landed: false, wrapped: !!(opts.scarf || opts.hat) };
+  const gift = new Group(); gift.visible = false; world.add(gift);
+  const boxMat = new MeshPhysicalMaterial({ color: 0x030304, roughness: 0.6, clearcoat: 0.55, clearcoatRoughness: 0.26, sheen: 0.1, sheenColor: new Color(0x55504a), envMapIntensity: 0.4 });
+  const BW = 0.62, BH = 0.44, BD = 0.56;
+  const boxBody = new Mesh(new RoundedBoxGeometry(BW, BH, BD, 4, 0.022), boxMat); boxBody.position.y = BH / 2; gift.add(boxBody);
+  const logoTex = new CanvasTexture(logoCanvas()); logoTex.colorSpace = SRGBColorSpace; logoTex.anisotropy = 8;
+  const logo = new Mesh(new PlaneGeometry(0.47, 0.147), new MeshBasicMaterial({ map: logoTex, transparent: true, toneMapped: false }));
+  logo.position.set(0, 0.2, BD / 2 + 0.0015); gift.add(logo);
+  const lid = new Group(); lid.position.y = BH; gift.add(lid);
+  const lidBody = new Mesh(new RoundedBoxGeometry(BW + 0.026, 0.11, BD + 0.026, 4, 0.024), boxMat); lidBody.position.y = 0.025; lid.add(lidBody);
+  const satin = new MeshPhysicalMaterial({ color: 0xffb400, roughness: 0.3, metalness: 0.2, clearcoat: 0.7, clearcoatRoughness: 0.18, sheen: 0.7, sheenColor: new Color(0xffd84a), sheenRoughness: 0.3, envMapIntensity: 0.7 });
+  const ribbons = new Group(); gift.add(ribbons);
+  const rb1 = new Mesh(new BoxGeometry(BW + 0.008, BH - 0.01, 0.07), satin); rb1.position.y = BH / 2; ribbons.add(rb1);           // через боки
+  const lidRib = new Group(); lid.add(lidRib);
+  lidRib.add(new Mesh(new BoxGeometry(BW + 0.034, 0.114, 0.07), satin)).position.y = 0.025;
+  lidRib.add(new Mesh(new BoxGeometry(0.07, 0.114, BD + 0.034), satin)).position.y = 0.025;
+  const bow = new Group(); bow.position.y = 0.085; lidRib.add(bow);
+  for (const sx of [-1, 1]) {
+    for (const [rz, ry, sc] of [[0.42, 0.25, 1], [0.15, -0.5, 0.82]]) {
+      const loop = new Mesh(new TorusGeometry(0.075, 0.02, 14, 44), satin);
+      loop.scale.set(1.15 * sc, 0.66 * sc, 0.55); loop.rotation.set(0, sx * ry, sx * rz); loop.position.set(sx * 0.078 * sc, 0.04 * sc, 0); bow.add(loop);
+    }
+    const tailG = new BoxGeometry(0.036, 0.13, 0.006); tailG.translate(0, -0.065, 0);
+    const tl = new Mesh(tailG, satin); tl.position.set(sx * 0.014, 0.0, 0.02); tl.rotation.set(-1.15, sx * 0.25, sx * 0.55); bow.add(tl);
   }
+  bow.add(new Mesh(new SphereGeometry(0.024, 18, 14), satin)).scale.set(1, 0.85, 0.8);
+  ribbons.visible = G.wrapped; lidRib.visible = G.wrapped;
+  /* очі, що зблискують у щілині, коли кришка підстрибує */
+  const peek = new Group(); peek.position.set(0, BH - 0.035, BD / 2 - 0.08); gift.add(peek);
+  const peekMat = new MeshBasicMaterial({ color: 0xffd23a, toneMapped: false });
+  for (const sx of [-1, 1]) { const pe = new Mesh(new SphereGeometry(0.016, 12, 10), peekMat); pe.scale.set(1, 0.75, 0.4); pe.position.x = sx * 0.05; peek.add(pe); }
+  peek.visible = false;
+  const glow = new PointLight(0xffd690, 0, 2.4, 1.6); glow.position.set(0, BH + 0.05, 0.1); gift.add(glow);
+  /* конфеті: золото, жовтий, білий, трохи чорного глянцю */
+  const CN = 170, conf = new InstancedMesh(new PlaneGeometry(0.016, 0.026), new MeshStandardMaterial({ side: DoubleSide, metalness: 0.55, roughness: 0.32 }), CN);
+  conf.frustumCulled = false; conf.visible = false; world.add(conf);
+  const cP = new Float32Array(CN * 3), cV = new Float32Array(CN * 3), cR = new Float32Array(CN * 3), cW = new Float32Array(CN * 3);
+  const palette = [0xffcc00, 0xffcc00, 0xffe27a, 0xffffff, 0xd9b45a, 0x1a1a1c].map(c => new Color(c));
+  for (let i = 0; i < CN; i++) conf.setColorAt(i, palette[i % palette.length]);
+  const dummy = new Object3D();
+  function burst() {
+    for (let i = 0; i < CN; i++) {
+      const a = Math.random() * Math.PI * 2, sp = 0.5 + Math.random() * 1.3;
+      cP[i * 3] = (Math.random() - .5) * 0.3; cP[i * 3 + 1] = BH + 0.05; cP[i * 3 + 2] = (Math.random() - .5) * 0.25;
+      cV[i * 3] = Math.cos(a) * sp * 0.7; cV[i * 3 + 1] = 1.6 + Math.random() * 1.6; cV[i * 3 + 2] = Math.sin(a) * sp * 0.5 + 0.35;
+      for (let k = 0; k < 3; k++) { cR[i * 3 + k] = Math.random() * 6; cW[i * 3 + k] = (Math.random() - .5) * 18; }
+    }
+    conf.visible = true;
+  }
+  function stepConfetti(dt) {
+    if (!conf.visible) return;
+    let alive = 0;
+    for (let i = 0; i < CN; i++) {
+      const j = i * 3;
+      cV[j + 1] -= 3.2 * dt; cV[j] *= (1 - 1.6 * dt); cV[j + 2] *= (1 - 1.6 * dt); cV[j + 1] *= (1 - 0.9 * dt);
+      if (cV[j + 1] < -0.55) cV[j + 1] = -0.55;                         // папірці планують
+      cP[j] += cV[j] * dt + Math.sin(S.t * 6 + i) * 0.002; cP[j + 1] += cV[j + 1] * dt; cP[j + 2] += cV[j + 2] * dt;
+      for (let k = 0; k < 3; k++) cR[j + k] += cW[j + k] * dt;
+      if (cP[j + 1] > -0.4) alive++;
+      dummy.position.set(cP[j], cP[j + 1], cP[j + 2]); dummy.rotation.set(cR[j], cR[j + 1], cR[j + 2]); dummy.updateMatrix(); conf.setMatrixAt(i, dummy.matrix);
+    }
+    conf.instanceMatrix.needsUpdate = true;
+    if (!alive) conf.visible = false;
+  }
+  const easeOut = x => 1 - Math.pow(1 - x, 3), easeIO = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  function giftShow(on) {
+    G.on = !!on; G.t0 = -1; G.landed = false; gift.visible = G.on; root.visible = !G.on;
+    gift.scale.setScalar(1); gift.position.set(0, 0, 0); lid.position.set(0, BH, 0); lid.rotation.set(0, 0, 0); bow.scale.setScalar(1); bow.rotation.set(0, 0, 0); ribbons.scale.setScalar(1);
+    S.lookOverride = { yaw: 0, pitch: 0.05 }; world.scale.setScalar(G.on ? 0.9 : 1.16); G.grow = 0;
+  }
+  function giftOpen(done) { if (!G.on || G.t0 >= 0) return; G.t0 = S.t; G.done = done; }
+  function stepGift(dt, t) {
+    if (G.grow > 0 && G.grow < 1) { G.grow = Math.min(1, G.grow + dt / 0.45); const k = G.grow; world.scale.setScalar(0.9 + 0.26 * (1 - Math.pow(1 - k, 3)) + Math.sin(k * Math.PI) * 0.03); }
+    if (!G.on) return;
+    const ribbonOn = G.wrapped;
+    if (G.t0 < 0) {
+      /* чекає на дотик: коробка дихає, час від часу підстрибує, а з щілини зблискують очі */
+      G.tease -= dt;
+      if (G.tease <= 0) { G.teaseT = t; G.tease = 2.6 + Math.random() * 1.6; }
+      const k = G.teaseT >= 0 ? (t - G.teaseT) / 0.9 : 2;
+      let hop = 0, lift = 0, wob = 0;
+      if (k < 1) { hop = Math.max(0, Math.sin(k * Math.PI * 2)) * 0.03 * (1 - k); lift = Math.sin(Math.min(1, k * 1.4) * Math.PI) * 0.035; wob = Math.sin(k * Math.PI * 4) * 0.05 * (1 - k); }
+      gift.position.y = hop; gift.rotation.z = wob; lid.position.y = BH + lift; peek.visible = lift > 0.012;
+      gift.scale.set(1 + Math.sin(t * 2.2) * 0.006, 1 - Math.sin(t * 2.2) * 0.006, 1);
+      bow.rotation.y = Math.sin(t * 1.3) * 0.06;
+      return;
+    }
+    const e = t - G.t0;
+    peek.visible = false;
+    /* 1. бант розв'язується і злітає, стрічка спадає */
+    if (ribbonOn) {
+      const b = Math.min(1, e / 0.26);
+      bow.scale.setScalar(Math.max(0.001, 1 + Math.sin(b * Math.PI) * 0.25 - b)); bow.rotation.y = b * 4; bow.position.y = 0.085 + b * 0.08;
+      ribbons.scale.set(1, Math.max(0.001, 1 - Math.min(1, e / 0.32)), 1); ribbons.position.y = Math.min(1, e / 0.32) * -0.02;
+      lidRib.scale.set(Math.max(0.001, 1 - Math.min(1, Math.max(0, e - 0.08) / 0.24)), 1, 1);
+    }
+    const o0 = ribbonOn ? 0.18 : 0.0;
+    /* 2. кришка повільно піднімається, як у коробці з-під iPhone, і злітає */
+    if (e > o0) {
+      const k = e - o0;
+      if (k < 0.3) { lid.position.y = BH + easeOut(k / 0.3) * 0.05; glow.intensity = k / 0.3 * 1.5; }
+      else {
+        const f = k - 0.3;
+        lid.position.set(f * 1.1, BH + 0.05 + f * 2.2 - f * f * 2.6, f * 0.5); lid.rotation.set(-f * 2.4, f * 1.2, -f * 3.2);
+        if (!G.burst) { G.burst = true; burst(); glow.intensity = 6; }
+        glow.intensity = Math.max(0, glow.intensity - dt * 9);
+      }
+    }
+    /* 3. кіт вистрибує з коробки, коробка тим часом зникає, і кіт сідає на її місце */
+    const c0 = o0 + 0.36;
+    if (e > c0) {
+      root.visible = true;
+      const k = Math.min(1, (e - c0) / 0.62);
+      const y = Math.sin(k * Math.PI) * 0.24 + (1 - k) * 0.06 * (1 - k);
+      root.position.set(0, y, k * 0.04);
+      const st = k < 0.5 ? 1 + Math.sin(k * 2 * Math.PI) * 0.12 : 1;
+      pose.scale.set(1 / Math.sqrt(st), st, 1 / Math.sqrt(st));
+      pose.rotation.x = -Math.sin(k * Math.PI) * 0.16;
+      const bk = Math.min(1, (e - c0) / 0.4);
+      gift.scale.setScalar(Math.max(0.001, 1 - easeIO(bk))); gift.position.y = -easeIO(bk) * 0.1;
+      if (k >= 1 && !G.landed) {
+        G.landed = true; gift.visible = false; root.position.set(0, 0, 0);
+        S.jump = { t0: S.t - 0.82 * 0.5, dur: 0.5, dir: 1 };                        // м'яке приземлення з присіданням
+        S.happy = 2.4; S.lookOverride = { yaw: 0, pitch: 0.08 }; ears.forEach(er => { er.flick = 1; }); G.grow = 0.001;
+        if (G.done) { const d = G.done; G.done = null; setTimeout(d, 260); }
+      }
+    }
+  }
+  function giftEnd() { G.on = false; gift.visible = false; root.visible = true; root.position.set(0, 0, 0); S.lookOverride = null; if (!(G.grow > 0 && G.grow < 1)) world.scale.setScalar(1.16); }
 
   /* реквізит: жовта викрутка для ремонту */
   const props = {};
@@ -306,10 +468,10 @@ export function createCat(canvas, buf, meta, opts = {}) {
   function lookAt(dx, dy) { // пікселі від центру кота; null — повернутись до спокою
     if (dx == null) { S.lookOverride = null; return; }
     const D = 520;
-    S.lookOverride = { yaw: MathUtils.clamp(Math.atan2(dx, D), -0.62, 0.62), pitch: MathUtils.clamp(Math.atan2(-dy, D * 1.2), -0.3, 0.32) };
+    S.lookOverride = { yaw: MathUtils.clamp(Math.atan2(dx, D), -0.5, 0.5), pitch: MathUtils.clamp(Math.atan2(-dy, D * 1.2), -0.1, 0.28) };
   }
   function curious() { if (S.tilt < 0.3) { S.tilt = 1; S.tiltDir = Math.random() < 0.5 ? -1 : 1; } ears.forEach(e => { e.flick = Math.max(e.flick, 0.6); }); }
-  function setHat(on) { hat.visible = !!on; }
+  function setHat(on) { scarf.visible = !!on; collarG.visible = !on; }
   /* привітання: стрибок, хвіст трубою, повільне «котяче» кліпання і нахил голови */
   function greet() {
     S.sleepTo = 0; S.happy = 3.2; jump(620, 1);
@@ -342,7 +504,7 @@ export function createCat(canvas, buf, meta, opts = {}) {
       else if (k < 0.82) { const e = (k - 0.18) / 0.64; sy = 1.07 - 0.07 * Math.abs(e - .5) * 2 * 0; sx = 0.97; tilt = Math.sin(e * Math.PI) * 0.22 * S.jump.dir; lift = 1; }
       else { const e = (k - 0.82) / 0.18; sy = 0.9 + 0.1 * (1 - Math.cos(e * Math.PI)) / 2 + Math.sin(e * Math.PI) * 0.04; sx = 1 + 0.05 * (1 - e); }
     }
-    pose.scale.set(sx, sy * (1 + br), sx); pose.rotation.x = tilt;
+    if (!(G.on && G.t0 >= 0 && !G.landed)) { pose.scale.set(sx, sy * (1 + br), sx); pose.rotation.x = tilt; }
     shadow.material.opacity = (S.theme === 'light' ? 0.42 : 0.62) * (S.jump && lift ? 0.5 : 1);
     /* сон */
     S.sleep = ease(S.sleep, S.sleepTo, Math.min(1, dt * 1.5));
@@ -363,7 +525,8 @@ export function createCat(canvas, buf, meta, opts = {}) {
     if (S.slow > 0) { S.slow = Math.max(0, S.slow - dt / 1.6); const k = 1 - S.slow; lid = k < .35 ? k / .35 : k < .6 ? 1 : 1 - (k - .6) / .4; lid = Math.min(1, lid) * 0.92; }
     else if (S.blink > 0) { S.blink = Math.max(0, S.blink - dt / 0.16); lid = Math.sin((1 - S.blink) * Math.PI); }
     lid = Math.max(lid, S.sleep * 0.96);
-    for (const e of eyes) { e.g.scale.y = Math.max(0.04, 1 - lid); e.e.rotation.y = e.baseY + S.eyeX; e.e.rotation.x = 0.04 - S.eyeY; }
+    const ex = Math.max(-0.22, Math.min(0.22, S.eyeX * 0.55)), ey = Math.max(-0.12, Math.min(0.16, S.eyeY * 0.5));
+    for (const e of eyes) { e.g.scale.y = Math.max(0.04, 1 - lid); e.e.rotation.y = e.baseY + ex; e.e.rotation.x = 0.02 - ey; }
     /* вуха */
     for (const ear of ears) {
       if (!ear.flick && Math.random() < dt * 0.12) ear.flick = 1;
@@ -374,8 +537,9 @@ export function createCat(canvas, buf, meta, opts = {}) {
     if (Math.abs(dilate - dilateTo) > 0.01) { dilate = ease(dilate, dilateTo, Math.min(1, dt * 2.5)); drawIris(irisC, dilate); irisTex.needsUpdate = true; }
     S.happy = Math.max(0, S.happy - dt);
     tail.update(t * (S.sleep > .5 ? 0.4 : 1), Math.max(lift, Math.min(1, S.happy) * 0.9));
-    if (hat.visible) { const sw = Math.sin(t * 1.7) * 0.04 + head.rotation.z * -0.5; hat.userData.pom.position.set(hat.userData.tip.x + sw * 0.03, hat.userData.tip.y - Math.abs(sw) * 0.01, hat.userData.tip.z); }
+    if (scarf.visible) { endPivot.rotation.z = 0.12 + Math.sin(t * 1.4) * 0.05 - pose.rotation.x * 0.4 + (S.jump && lift ? Math.sin(t * 18) * 0.12 : 0); endPivot.rotation.x = -0.2 - Math.max(0, tilt) * 0.6 - (lift ? 0.45 : 0); }
     tagPivot.rotation.x = Math.sin(t * 2.1) * 0.05 + tilt * 0.6;
+    stepGift(dt, t); stepConfetti(dt);
   }
 
   let raf = 0;
@@ -385,13 +549,13 @@ export function createCat(canvas, buf, meta, opts = {}) {
     raf = requestAnimationFrame(loop);
     now = now || performance.now();
     /* у спокої — 30 кадрів на секунду, у русі — 60: економимо батарею телефона */
-    if (!S.jump && S.purr <= 0 && S.tilt <= 0 && S.happy <= 0 && S.lastR && now - S.lastR < 30) return;
+    if (!G.on && !conf.visible && !(G.grow > 0 && G.grow < 1) && !S.jump && S.purr <= 0 && S.tilt <= 0 && S.happy <= 0 && S.lastR && now - S.lastR < 30) return;
     const dt = S.last ? Math.min(0.05, (now - S.last) / 1000) : 0.016; S.last = now; S.lastR = now;
     step(dt); renderer.render(scene, cam);
   }
   function renderOnce(t) { if (t != null) S.t = t; step(0.016); renderer.render(scene, cam); }
   if (!opts.manual) loop();
-  return { setSize, lookAt, curious, greet, setHat, blink, setTheme, setSleep, tap, jump, setProp, groundPoint, setActive, renderOnce, renderer, state: S };
+  return { setSize, lookAt, curious, greet, setHat, setScarf: setHat, giftShow, giftOpen, giftEnd, blink, setTheme, setSleep, tap, jump, setProp, groundPoint, setActive, renderOnce, renderer, state: S };
 }
 
 window.BSCat = { createCat };
