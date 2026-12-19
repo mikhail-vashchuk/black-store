@@ -28,7 +28,7 @@
     R = BS.make({
       lang: S.lang, rate: D.rate.usd_uah, rateDefault: D.rate.usd_uah, rateLabels: { uk: D.rate.label_uk, ru: D.rate.label_ru, en: D.rate.label_en },
       today: kyiv().ymd, fresh_days: D.fresh_days, i18n: D.i18n, units: D.units, sold: recentSold(), repair: D.repair, syncedAt: D.synced_at,
-      mode: D.mode, base: D.base, siteUrl: D.siteUrl, warrantyDays: D.warranty_days, catPng: D.catPng, shots: D.shots
+      mode: D.mode, base: D.base, siteUrl: D.siteUrl, warrantyDays: D.warranty_days, shots: D.shots
     });
     return R;
   }
@@ -56,15 +56,13 @@
       if (opts.scroll === 'top') window.scrollTo(0, 0);
       else if (opts.anchor) { var a = document.getElementById(opts.anchor); if (a) a.scrollIntoView(); }
       else if (opts.y != null) window.scrollTo(0, opts.y);
-      Cat.relayout();
-      spy(); past(); syncSound(); heroSnow();
+      spy(); past(); heroSnow();
     };
     if (opts.vt && document.startViewTransition && !reduce) document.startViewTransition(go); else go();
     document.documentElement.lang = S.lang;
     var md = $('meta[name="description"]'); if (md && r.type === 'home') md.setAttribute('content', R.t('meta_description'));
   }
 
-  function syncSound() { if (!window.BSSound) return; $$('#sndBtn, [data-snd]').forEach(function (b) { b.setAttribute('aria-pressed', BSSound.isOn()); }); }
 
   /* ---------- Сніг у першому екрані (взимку), лише поки його видно ---------- */
   var heroSnow = (function () {
@@ -96,18 +94,19 @@
       es.forEach(function (e) { vis[e.target.id] = e.isIntersecting; });
       var cur = ''; secs.forEach(function (sct) { if (vis[sct.id] && !cur) cur = sct.id; });
       if (!cur || cur === spyCur) return; spyCur = cur;
-      $$('[data-chap]').forEach(function (a) { if (a.dataset.chap === cur) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
-      var bar = $('.chaps-in'), act = bar && bar.querySelector('[aria-current]');
-      if (bar && act && bar.scrollWidth > bar.clientWidth) bar.scrollTo({ left: act.offsetLeft - (bar.clientWidth - act.offsetWidth) / 2, behavior: reduce ? 'auto' : 'smooth' });
+      $$('.nav [data-chap]').forEach(function (a) { if (a.dataset.chap === cur) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
     }, { rootMargin: '-42% 0px -52% 0px' });
     spyCur = ''; secs.forEach(function (sct) { spyIO.observe(sct); });
   }
 
-  /* ---------- Рядок розділів на телефоні: з'являється, коли двері вітрини вже позаду ---------- */
+  /* ---------- Шапка: на головній прозора, поки сторінку не гортали; знак у ній з'являється, коли великий знак уже позаду ---------- */
+  var glintT = 0, scd = null;
+  function scrolled() { var v = window.scrollY > 8; if (v !== scd) { scd = v; document.documentElement.classList.toggle('scrolled', v); } }
+  window.addEventListener('scroll', scrolled, { passive: true }); scrolled();
   var pastIO = null;
   function past() {
     if (pastIO) pastIO.disconnect();
-    var root = document.documentElement, d = $('#app .doors');
+    var root = document.documentElement, d = $('#app #brand');
     if (!d || !('IntersectionObserver' in window)) { root.classList.add('past'); return; }
     root.classList.remove('past');
     pastIO = new IntersectionObserver(function (es) { var e = es[es.length - 1]; root.classList.toggle('past', !e.isIntersecting && e.boundingClientRect.top < 80); }, { rootMargin: '-58px 0px 0px 0px' });
@@ -136,7 +135,7 @@
       seen[key] = 1; ex.classList.add('pre'); io.observe(ex);
     });
     $$('.ex', root).forEach(tilt);
-    logo(); status(); scrollTilt();
+    status(); scrollTilt();
     applyTheme(document.documentElement.dataset.theme);
   }
   function tilt(ex) {
@@ -170,10 +169,6 @@
       });
     }, { passive: true });
   }
-  function logo() {
-    var l = $('#logo'); if (!l || reduce) return;
-    if (sstore('bs-logo')) return; sstore('bs-logo', '1'); l.classList.add('draw');
-  }
   function status() {
     var h = kyiv().hour, open = h >= 10 && h < 19, key = open ? 'status_open' : (h < 10 ? 'status_before' : 'status_after');
     $$('#status, [data-status]').forEach(function (el) { el.classList.toggle('open', open); var sp = $('span', el); if (sp) sp.textContent = R.t(key + (el.dataset.status === 's' ? '_s' : '')); });
@@ -181,11 +176,11 @@
   }
   function applyTheme(th) {
     th = th === 'light' ? 'light' : 'dark';
-    document.documentElement.dataset.theme = th;
-    var b = $('#themeBtn'); if (b) b.setAttribute('aria-label', R.t(th === 'light' ? 'theme_to_dark' : 'theme_to_light'));
+    document.documentElement.dataset.theme = th; store('bs-theme', th);
+    $$('[data-theme-set]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.themeSet === th); });
     var mc = $('meta[name="theme-color"]'); if (mc) mc.setAttribute('content', th === 'light' ? '#F2F2F0' : '#000000');
-    Cat.theme(th);
   }
+  function openMenu() { openSheet(R.menu(document.documentElement.dataset.theme), R.t('menu')); }
 
   /* ---------- Листи: повідомлення, відео ---------- */
   var lastFocus = null;
@@ -218,7 +213,7 @@
   }
   function openWant(slug) {
     var u = R.bySlug(slug); if (!u) return;
-    Cat.react(); S.msg = slug;
+    S.msg = slug;
     var tr = S.trade, models = D.repair.models.slice().reverse();
     openSheet('<div class="msg"><h2>' + R.T('msg_ready') + '</h2><div class="chat"><div class="bubble" id="mBubble"></div></div>' +
       '<div class="f-trade m-trade' + (tr ? ' on' : '') + '"><label class="tgl"><input type="checkbox" id="mTrade"' + (tr ? ' checked' : '') + '><span><b>' + R.T('find_trade') + '</b><small>' + R.T('find_trade_hint') + '</small></span></label>' +
@@ -240,7 +235,8 @@
     g.innerHTML = R.gridHTML(S.list);
     var n = g.children.length, em = $('#empty'), pn = $('#pickN');
     em.hidden = n > 0; if (!n) em.innerHTML = R.emptyHTML(S.list);
-    if (pn) { pn.hidden = !R.interacting(S.list); pn.textContent = R.t('pick_n', { n: n, all: R.inStock().length }); }
+    if (pn) { pn.hidden = !(R.interacting(S.list) || S.list.color); pn.textContent = R.t('pick_n', { n: n, all: R.inStock().length }); }
+    var pc = $('#pickC'), fc = R.filterCount(S.list); if (pc) { pc.hidden = !fc; pc.textContent = fc; }
     $$('.ex', g).forEach(function (ex) { ex.classList.add('landed', 'instant'); tilt(ex); });
     var clip = R.clipOn(S.list), mb = $('#moreBtn');
     g.classList.toggle('clip', clip);
@@ -267,84 +263,17 @@
   var tt;
   function toast(s) { var el = $('#toast'); el.textContent = s; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(function () { el.classList.remove('on'); }, 2200); }
 
-  /* ============ Кіт — господар вітрини: зустрічає гостя й показує, куди йти ============ */
-  var Cat = (function () {
-    var box = null, cv = null, api = null, pointerAt = 0, sleepT = 0, io2 = null, loading = false, t0 = performance.now();
-    var G = { x: 0.5, y: 0.8895 };
-    var ro = window.ResizeObserver ? new ResizeObserver(function () { if (api && box && box.clientWidth) api.setSize(box.clientWidth, box.clientHeight); }) : null;
-    function webgl2() { try { return !!(window.WebGL2RenderingContext && document.createElement('canvas').getContext('webgl2')); } catch (e) { return false; } }
-    function head() { var r = box.getBoundingClientRect(); return { x: r.left + r.width * G.x, y: r.top + r.height * (G.y - 0.66) }; }
-    function look(el) { if (!api || !box || !el) return; var r = el.getBoundingClientRect(), h = head(); api.lookAt(r.left + r.width / 2 - h.x, r.top + Math.min(r.height / 2, 70) - h.y); }
-    function front() { if (api) api.lookAt(null); }
-    function idle() { return performance.now() - pointerAt > 2500; }
-    function seen(el) { var r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.height > 0; }
-    function nap() { clearTimeout(sleepT); if (api && !isOpen()) sleepT = setTimeout(function () { api.setSleep(true); }, 12000); }
-    function mount() {
-      box = $('#app .cat-box'); if (!box) return false;
-      if (cv) { box.appendChild(cv); box.classList.add('live', 'nohop'); }
-      if (ro) { ro.disconnect(); ro.observe(box); }
-      if (io2) io2.disconnect();
-      if ('IntersectionObserver' in window) { io2 = new IntersectionObserver(function (es) { if (api) api.setActive(es[0].isIntersecting && !reduce); }); io2.observe(box); }
-      box.onclick = function () { if (api) { api.tap(); window.BSSound && BSSound.purr(1.4); nap(); } };
-      return true;
-    }
-    /* привітання: дивиться на гостя й повільно кліпає (так коти кажуть «привіт»),
-       а вперше за візит — ще й переводить погляд на двері «iPhone», і вони ледь світяться */
-    function hello() {
-      if (!api || reduce) return;
-      var first = !sstore('bs-hi'); sstore('bs-hi', '1');
-      setTimeout(function () {
-        if (!api) return; front(); api.blink(true);
-        if (!first) return;
-        setTimeout(function () { if (api && idle() && seen(box)) api.curious(); }, 1000);
-        setTimeout(function () {
-          var d = $('#app .door.main'); if (!api || !d || !idle() || !seen(d) || !seen(box)) return;
-          look(d); d.classList.add('nudge'); setTimeout(function () { d.classList.remove('nudge'); }, 1700);
-          setTimeout(function () { if (api && idle()) front(); }, 2000);
-        }, 2100);
-      }, Math.max(0, 1150 - (performance.now() - t0)));
-    }
-    function start() {
-      if (loading || !mount() || !webgl2()) return; loading = true;
-      cv = document.createElement('canvas'); cv.className = 'cat-cv'; box.appendChild(cv);
-      var go = function (buf) {
-        try {
-          api = BSCat.createCat(cv, buf, D.catMeta, { theme: document.documentElement.dataset.theme, manual: reduce });
-          window.__bsCat = api; if (reduce) api.renderOnce(1);
-          requestAnimationFrame(function () { box.classList.add('live'); hello(); });
-          nap();
-        } catch (e) { if (cv.parentNode) cv.parentNode.removeChild(cv); cv = null; }
-      };
-      var bin = function () {
-        if (D.catBin) { var b = atob(D.catBin), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); go(u.buffer); }
-        else fetch(D.base + 'assets/cat.bin?v=' + (D.vbin || '')).then(function (r) { return r.arrayBuffer(); }).then(go, function () { });
-      };
-      if (window.BSCat) bin(); else { var sc = document.createElement('script'); sc.src = D.base + 'assets/cat3d.js?v=' + (D.v3d || ''); sc.onload = bin; document.head.appendChild(sc); }
-    }
-    /* у спокої: то на гостя, то на двері, то кудись убік */
-    setInterval(function () {
-      if (!api || document.hidden || !idle() || !box || !seen(box)) return;
-      var doors = $$('#app .door'), x = Math.random();
-      if (x < 0.4) front();
-      else if (x < 0.75 && doors.length) look(doors[Math.floor(Math.random() * doors.length)]);
-      else api.lookAt((Math.random() - 0.5) * 500, -60 - Math.random() * 120);
-      if (Math.random() < 0.25) api.curious();
-    }, 3600);
-    window.addEventListener('pointermove', function (e) { if (!api || !box || e.pointerType === 'touch') return; pointerAt = performance.now(); var h = head(); api.lookAt(e.clientX - h.x, e.clientY - h.y); }, { passive: true });
-    return {
-      start: start,
-      relayout: function () { if (!box || !document.contains(box)) mount(); },
-      theme: function (th) { if (api) api.setTheme(th); },
-      react: function () { if (api) { api.setSleep(false); api.blink(true); nap(); } }
-    };
-  })();
-
   /* ---------- Події ---------- */
   document.addEventListener('click', function (e) {
+    var br = e.target.closest('#brand'); if (br && !reduce) { br.classList.remove('glint'); void br.offsetWidth; br.classList.add('glint'); clearTimeout(glintT); glintT = setTimeout(function () { br.classList.remove('glint'); }, 1200); }
     var el = e.target.closest('a,button,summary'); if (!el) return;
     var d = el.dataset;
     if (d.want) { e.preventDefault(); return openWant(d.want); }
-    if (d.wish) { S.list.wants[d.wish] = !S.list.wants[d.wish]; el.setAttribute('aria-pressed', !!S.list.wants[d.wish]); if (window.BSSound) BSSound.tick(); return rerenderGrid(); }
+    if (el.id === 'menuBtn') return openMenu();
+    if (d.themeSet) return applyTheme(d.themeSet);
+    if (d.themeToggle) return applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
+    if (el.id === 'pickMore') { S.list.more = !S.list.more; el.setAttribute('aria-expanded', !!S.list.more); $('#pickX').hidden = !S.list.more; return; }
+    if (d.wish) { S.list.wants[d.wish] = !S.list.wants[d.wish]; el.setAttribute('aria-pressed', !!S.list.wants[d.wish]); return rerenderGrid(); }
     if (d.color) { S.list.color = S.list.color === d.color ? null : d.color; $$('.sw').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.color === S.list.color); }); return rerenderGrid(); }
     if (el.id === 'moreBtn') {
       S.list.open = true; var g0 = $('#grid'), first = g0.children.length > 6 ? g0.children[6] : null;
@@ -355,7 +284,7 @@
     }
     if (d.video) { e.preventDefault(); return openVideo(d.video); }
     if (el.hasAttribute('data-close')) return closeSheet();
-    if (d.lang) { S.lang = d.lang; store('bs-lang', S.lang); var url = new URL(location.href); url.searchParams.set('lang', S.lang); history.replaceState(null, '', url); return render({ y: window.scrollY }); }
+    if (d.lang) { closeSheet(); S.lang = d.lang; store('bs-lang', S.lang); var url = new URL(location.href); url.searchParams.set('lang', S.lang); history.replaceState(null, '', url); return render({ y: window.scrollY }); }
     if (d.share) {
       var link = d.url || location.href;
       if (navigator.share) { navigator.share({ title: document.title, url: link }).catch(function () { }); return; }
@@ -370,9 +299,6 @@
       lb.addEventListener('click', shut); document.addEventListener('keydown', esc1);
       document.body.appendChild(lb); requestAnimationFrame(function () { lb.classList.add('on'); }); return;
     }
-    if (el.id === 'sndBtn' || d.snd) { if (window.BSSound) { BSSound.set(!BSSound.isOn()); syncSound(); if (BSSound.isOn()) BSSound.tick(); } return; }
-    if (window.BSSound && (d.gen || d.model || d.issue || d['var'])) BSSound.tick();
-    if (el.id === 'themeBtn') { var th = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'; store('bs-theme', th); return applyTheme(th); }
     if (d.gen) { S.repair = { gen: d.gen, issue: S.repair.issue }; var ms = D.repair.models.filter(function (m) { return R.genOf(m) === d.gen; }); if (ms.length === 1) S.repair.model = ms[0]; return renderRepair(!!S.repair.model); }
     if (d.model) { S.repair.model = d.model; S.repair.variant = null; return renderRepair(true); }
     if (d.issue && el.classList.contains('issue')) { S.repair.issue = d.issue; S.repair.variant = null; return renderRepair(true); }
@@ -381,8 +307,8 @@
     if (d.chap && S.route.type === 'home' && document.getElementById(d.chap)) {
       e.preventDefault(); history.replaceState(null, '', D.mode === 'demo' ? '#/' + d.chap : '#' + d.chap);
       var sec = document.getElementById(d.chap), tg = sec.querySelector('h1, h2') || sec;
-      var off = $('.top').offsetHeight, ch = $('.chaps'); if (ch && getComputedStyle(ch).position === 'absolute') off += ch.offsetHeight;
-      window.scrollTo({ top: Math.max(0, tg.getBoundingClientRect().top + window.scrollY - off - 18), behavior: reduce ? 'auto' : 'smooth' }); return;
+      closeSheet();
+      window.scrollTo({ top: Math.max(0, tg.getBoundingClientRect().top + window.scrollY - $('.top').offsetHeight - 18), behavior: reduce ? 'auto' : 'smooth' }); return;
     }
     if (h && /^#\/iphone\//.test(h)) { e.preventDefault(); history.pushState(null, '', h); S.route = hashRoute(); return render({ vt: true, scroll: 'top' }); }
     if (h && D.mode === 'demo' && /^#\/(\w*)$/.test(h)) {
@@ -427,8 +353,7 @@
   var hr = hashRoute();
   if (hr && hr.type === 'product') S.route = hr;
   var needRender = D.mode === 'demo' || S.lang !== 'uk' || (hr && hr.type === 'product') || kyiv().ymd !== D.today;
-  if (needRender) render({ anchor: hr && hr.anchor }); else { enhance(); spy(); past(); syncSound(); heroSnow(); }
+  if (needRender) render({ anchor: hr && hr.anchor }); else { enhance(); spy(); past(); heroSnow(); }
   setInterval(status, 60000);
-  Cat.start();
   mk();
 })();

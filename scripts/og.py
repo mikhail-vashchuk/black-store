@@ -14,6 +14,16 @@ const BS=require('./src/core.js');const U=require('./data/units.json');const I=r
 const R=BS.make({lang:'uk',rate:U.rate.usd_uah,rateDefault:U.rate.usd_uah,rateLabels:{},today:U.today,fresh_days:U.fresh_days,i18n:I,units:U.units,sold:[],repair:{models:[],services:{}},mode:'site',base:'/',siteUrl:''});
 console.log(JSON.stringify(U.units.filter(u=>u.post).map(u=>({post:u.post,slug:R.slug(u),tint:R.tint(u)}))))'''], cwd=ROOT))
 meta = {i['post']: i for i in info}
+# знак BLACK STORE: монограма BS (brand/mono.json) — срібло й мідь
+MONO = json.load(open(os.path.join(ROOT, 'brand', 'mono.json')))
+MARK = '''<svg class="mk" viewBox="0 0 1000 1000"><defs>
+<linearGradient id="v" x1="0" y1="0" x2=".32" y2="1"><stop offset="0" stop-color="#FBFBFB"/><stop offset=".42" stop-color="#CFCFCF"/><stop offset=".72" stop-color="#8A8A8A"/><stop offset="1" stop-color="#D4D4D4"/></linearGradient>
+<linearGradient id="c" x1="0" y1="0" x2=".28" y2="1"><stop offset="0" stop-color="#F4D0B5"/><stop offset=".5" stop-color="#C98A62"/><stop offset="1" stop-color="#9A5F3F"/></linearGradient>
+<linearGradient id="r" x1="0" y1=".2" x2="1" y2=".6"><stop offset="0" stop-color="#EFEFEF"/><stop offset=".5" stop-color="#C9BDB4"/><stop offset="1" stop-color="#CB8C64"/></linearGradient>
+<linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset=".6" stop-color="#fff"/><stop offset=".94" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="1000"><rect width="1000" height="1000" fill="url(#f)"/></mask>
+<mask id="k" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="1000"><rect width="1000" height="1000" fill="#fff"/><path d="%s" stroke="#000" stroke-width="26"/></mask></defs>
+<path d="%s" fill="none" stroke="url(#r)" stroke-width="16" stroke-linecap="round" mask="url(#m)"/><path d="%s" fill="url(#v)" mask="url(#k)"/><path d="%s" fill="url(#c)"/></svg>''' % (MONO['S'], MONO['ring'], MONO['B'], MONO['S'])
 
 def money(n): return '{:,}'.format(n).replace(',', '&nbsp;') + '&nbsp;грн'
 def uah(usd): return round(usd * rate / 10) * 10
@@ -35,8 +45,10 @@ CSS = FF + '''*{box-sizing:border-box}body{margin:0;width:1200px;height:630px;ba
 .tm{font-size:28px;font-weight:740;margin-top:3px}.tr{display:flex;gap:16px;align-items:center;font-size:19px;font-weight:620;margin-top:7px}.bat{display:flex;align-items:center;gap:6px}.bat svg{width:34px;height:17px}
 .tp{display:flex;flex-direction:column;align-items:flex-end}.tp s{font-size:16px;color:#777}.tp strong{font-size:34px;font-weight:780}
 .r{position:absolute;left:720px;top:72px;right:60px}
-.logo{display:inline-flex;flex-direction:column;align-items:flex-end;gap:8px}.box{border:1.5px solid #F4F4F1;padding:11px 18px 10px;font-size:17px;letter-spacing:.3em;white-space:nowrap}.box span{margin-right:-.3em}
-.sub{font-size:10px;letter-spacing:.38em;color:#97968F;display:flex;align-items:center;gap:8px;margin-right:-.38em}.sub:before{content:"";width:24px;height:1.5px;background:currentColor}
+.logo{display:flex;align-items:center;gap:16px}.mk{width:76px;height:76px}
+.wm{display:flex;gap:.34em;font-size:20px;font-weight:300;letter-spacing:.34em;line-height:1}.wm span{-webkit-background-clip:text;background-clip:text;color:transparent}
+.wm .b{background-image:linear-gradient(172deg,#FAFAFA 15%,#B4B4B4 62%,#E4E4E4)}.wm .s{background-image:linear-gradient(172deg,#F4D0B5 12%,#C98A62 58%,#E3AE8A)}
+.sub{margin-top:9px;font-size:9px;letter-spacing:.5em;color:#97968F;display:flex;align-items:center;gap:10px}.sub:before,.sub:after{content:"";width:26px;height:1px;background:currentColor;opacity:.7}
 h1{margin:70px 0 0;font-size:52px;line-height:1.04;letter-spacing:-.03em;font-weight:740}
 .m{margin-top:14px;font-size:22px;color:#B8B7B0;font-weight:520}
 .city{position:absolute;left:720px;bottom:64px;font-size:19px;color:#97968F;font-weight:560}
@@ -47,7 +59,7 @@ def page(u, img):
     mem = ('%s&nbsp;GB' % u['memory']) if u.get('memory') else ''
     return f'''<html><head><style>{CSS}</style></head><body style="--t:{meta[u['post']]['tint']}"><div class="glow"></div>
 <div class="fr"></div><div class="ph"><img src="{img}"></div>{tag(u)}
-<div class="r"><div class="logo"><div class="box"><span>BLACK STORE</span></div><div class="sub">SERVICE</div></div>
+<div class="r"><div class="logo">{MARK}<div><div class="wm"><span class="b">BLACK</span><span class="s">STORE</span></div><div class="sub">SERVICE</div></div></div>
 <h1>{u['model']}</h1><div class="m">{mem}{color}</div></div>
 <div class="city">Маріупольська, 47, Миколаїв</div></body></html>'''
 

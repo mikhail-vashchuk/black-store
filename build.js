@@ -10,7 +10,9 @@ const FONTS = [
   ['montserrat-cyrillic-wght-normal.woff2', 'U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116'],
   ['montserrat-latin-wght-normal.woff2', 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD']
 ];
-const FAVICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#000"/><g transform="translate(4.8 4) scale(2.3)"><path d="M12 20.6c-2.3 0-4.2-.9-5.4-2.4-1-1.2-1.5-2.7-1.5-4.4 0-1.4.3-2.7.9-3.8L5.4 3.3l4.4 3.7c.7-.2 1.4-.3 2.2-.3s1.5.1 2.2.3l4.4-3.7-.6 6.7c.6 1.1.9 2.4.9 3.8 0 1.7-.5 3.2-1.5 4.4-1.2 1.5-3.1 2.4-5.4 2.4z" fill="#050506" stroke="#F4F4F1" stroke-width=".8" stroke-linejoin="round"/><g class="eye"><path d="M7.5 13.1c1-1.3 2.6-1.5 3.6-.4-1 1.3-2.6 1.5-3.6.4zM16.5 13.1c-1-1.3-2.6-1.5-3.6-.4 1 1.3 2.6 1.5 3.6.4z" fill="#FFCC00"/><ellipse cx="9.35" cy="12.75" rx=".34" ry=".8" fill="#050506"/><ellipse cx="14.65" cy="12.75" rx=".34" ry=".8" fill="#050506"/></g></g></svg>';
+const MONO = JSON.parse(fs.readFileSync(path.join(ROOT, 'brand', 'mono.json'), 'utf8'));
+/* значок вкладки: монограма BS на чорному, літери крупніше, щоб читались у 16–32 px */
+const FAVICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000"><defs><linearGradient id="v" x1="0" y1="0" x2=".32" y2="1"><stop offset="0" stop-color="#FBFBFB"/><stop offset=".5" stop-color="#C9C9C9"/><stop offset="1" stop-color="#9A9A9A"/></linearGradient><linearGradient id="c" x1="0" y1="0" x2=".28" y2="1"><stop offset="0" stop-color="#F4D0B5"/><stop offset=".5" stop-color="#C98A62"/><stop offset="1" stop-color="#A86A45"/></linearGradient><mask id="k" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="1000"><rect width="1000" height="1000" fill="#fff"/><path d="${MONO.S}" stroke="#000" stroke-width="30"/></mask></defs><rect width="1000" height="1000" rx="220" fill="#000"/><g transform="translate(500 500) scale(1.1) translate(-484.5 -589.5)"><path d="${MONO.B}" fill="url(#v)" stroke="url(#v)" stroke-width="9" mask="url(#k)"/><path d="${MONO.S}" fill="url(#c)" stroke="url(#c)" stroke-width="9"/></g></svg>`;
 
 const rd = p => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const b64 = p => fs.readFileSync(p).toString('base64');
@@ -23,8 +25,6 @@ const IMG_DIR = path.join(ROOT, 'img');
 units.units.forEach(u => { if (!u.post || !fs.existsSync(path.join(IMG_DIR, 'u-' + u.post + '.webp'))) u.noimg = true; });
 const dayNum = s => { const a = s.split('-'); return Date.UTC(+a[0], +a[1] - 1, +a[2]) / 864e5; };
 const recentSold = units.units.filter(u => u.sold && u.sold_date && dayNum(units.today) - dayNum(u.sold_date) <= 14);
-const CAT_META = JSON.parse(rd('cat/cat.json'));
-require('child_process').execSync('npx esbuild src/cat3d.js --bundle --minify --format=iife --target=es2019 --outfile=cat/cat3d.bundle.js --log-level=warning', { cwd: ROOT, stdio: 'inherit' });
 
 function fontCss(inline) {
   return FONTS.map(([f, r]) => {
@@ -38,13 +38,12 @@ const ver = f => { try { return require('crypto').createHash('sha1').update(fs.r
 const SHOT_FILES = ['st-sako.webp', 'st-marstek.webp', 'dy-airwrap.webp'].filter(f => fs.existsSync(path.join(IMG_DIR, f)));
 function SHOTS(mode) { const o = {}; SHOT_FILES.forEach(f => { o[f] = mode === 'site' ? BASE + 'img/' + f : 'data:image/webp;base64,' + fs.readFileSync(path.join(IMG_DIR, f)).toString('base64'); }); return o; }
 const WINTER = (() => { const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Kyiv', month: 'numeric', day: 'numeric' }).formatToParts(new Date()); const m = +p.find(x => x.type === 'month').value, d = +p.find(x => x.type === 'day').value; return m === 12 || (m === 1 && d <= 14); })();
-const CAT_PNG = 'cat.png';
 function renderer(mode, extra) {
   return BS.make(Object.assign({
     lang: 'uk', rate: units.rate.usd_uah, rateDefault: units.rate.usd_uah,
     rateLabels: { uk: units.rate.label_uk, ru: units.rate.label_ru, en: units.rate.label_en },
     today: units.today, fresh_days: units.fresh_days, i18n, units: units.units, sold: recentSold, repair, syncedAt: units.synced_at,
-    mode, base: mode === 'site' ? BASE : '', siteUrl: SITE_URL, warrantyDays: units.warranty_days, catPng: mode === 'site' ? BASE + 'assets/' + CAT_PNG : null, shots: SHOTS(mode)
+    mode, base: mode === 'site' ? BASE : '', siteUrl: SITE_URL, warrantyDays: units.warranty_days, shots: SHOTS(mode)
   }, extra || {}));
 }
 
@@ -72,7 +71,7 @@ function page({ mode, R, u, css, scripts, page, extraData }) {
   const url = u ? SITE_URL + 'iphone/' + R.slug(u) + '/' : SITE_URL;
   const og = u && fs.existsSync(path.join(ROOT, 'og', R.slug(u) + '.jpg')) ? SITE_URL + 'og/' + R.slug(u) + '.jpg' : SITE_URL + 'og.jpg';
   const body = mode === 'demo' ? '' : (u ? R.product(u) : R.home());
-  const data = Object.assign({ mode, base: mode === 'site' ? BASE : '', siteUrl: SITE_URL, page, units: units.units, repair, i18n, rate: units.rate, today: units.today, fresh_days: units.fresh_days, warranty_days: units.warranty_days, synced_at: units.synced_at, catMeta: CAT_META, v3d: mode === 'site' ? ver(path.join(SITE, 'assets', 'cat3d.js')) : '', vbin: mode === 'site' ? ver(path.join(SITE, 'assets', 'cat.bin')) : '', catPng: mode === 'site' ? BASE + 'assets/' + CAT_PNG : null, shots: SHOTS(mode) }, extraData || {});
+  const data = Object.assign({ mode, base: mode === 'site' ? BASE : '', siteUrl: SITE_URL, page, units: units.units, repair, i18n, rate: units.rate, today: units.today, fresh_days: units.fresh_days, warranty_days: units.warranty_days, synced_at: units.synced_at, shots: SHOTS(mode) }, extraData || {});
   const esc = BS.esc;
   const fav = mode === 'site' ? BASE + 'favicon.svg' : 'data:image/svg+xml;base64,' + Buffer.from(FAVICON).toString('base64');
   return `<!DOCTYPE html>
@@ -125,12 +124,9 @@ function main() {
   fs.writeFileSync(path.join(SITE, '.nojekyll'), '');
   const css = rd('src/style.css');
   fs.writeFileSync(path.join(SITE, 'assets', 'style.css'), css.replace('/*__FONTS__*/', fontCss(false)));
-  ['core.js', 'sound.js', 'client.js'].forEach(f => fs.copyFileSync(path.join(ROOT, 'src', f), path.join(SITE, 'assets', f)));
-  fs.copyFileSync(path.join(ROOT, 'cat', 'cat3d.bundle.js'), path.join(SITE, 'assets', 'cat3d.js'));
-  fs.copyFileSync(path.join(ROOT, 'cat', 'cat.bin'), path.join(SITE, 'assets', 'cat.bin'));
-  ['cat.png'].forEach(f => { if (fs.existsSync(path.join(ROOT, 'cat', f))) fs.copyFileSync(path.join(ROOT, 'cat', f), path.join(SITE, 'assets', f)); });
-  const siteCss = `<link rel="preload" href="${BASE}fonts/${FONTS[0][0]}" as="font" type="font/woff2" crossorigin>\n<link rel="stylesheet" href="${BASE}assets/style.css?v=${ver(path.join(SITE, 'assets', 'style.css'))}">\n<link rel="preload" href="${BASE}assets/${CAT_PNG}" as="image">\n<link rel="preload" href="${BASE}assets/cat3d.js?v=${ver(path.join(SITE, 'assets', 'cat3d.js'))}" as="script">\n<link rel="preload" href="${BASE}assets/cat.bin?v=${ver(path.join(SITE, 'assets', 'cat.bin'))}" as="fetch" crossorigin>`;
-  const siteJs = ['core.js', 'sound.js', 'client.js'].map(f => `<script src="${BASE}assets/${f}?v=${ver(path.join(SITE, 'assets', f))}"></script>`).join('\n');
+  ['core.js', 'client.js'].forEach(f => fs.copyFileSync(path.join(ROOT, 'src', f), path.join(SITE, 'assets', f)));
+  const siteCss = `<link rel="preload" href="${BASE}fonts/${FONTS[0][0]}" as="font" type="font/woff2" crossorigin>\n<link rel="stylesheet" href="${BASE}assets/style.css?v=${ver(path.join(SITE, 'assets', 'style.css'))}">`;
+  const siteJs = ['core.js', 'client.js'].map(f => `<script src="${BASE}assets/${f}?v=${ver(path.join(SITE, 'assets', f))}"></script>`).join('\n');
   const R = renderer('site');
   fs.writeFileSync(path.join(SITE, 'index.html'), page({ mode: 'site', R, css: siteCss, scripts: siteJs, page: { type: 'home' } }));
   const urls = [SITE_URL];
@@ -148,9 +144,8 @@ function main() {
   const demoUnits = units.units.map(u => u.noimg ? Object.assign({}, u) : Object.assign({}, u, { img: 'data:image/webp;base64,' + b64(path.join(IMG_DIR, 'u-' + u.post + '.webp')) }));
   const RD = BS.make(Object.assign({}, renderer('demo').cfg, { units: demoUnits }));
   const demoCss = '<style>\n' + css.replace('/*__FONTS__*/', fontCss(true)) + '\n</style>';
-  const demoJs = '<script>\n' + rd('cat/cat3d.bundle.js').replace(/<\/script/g, '<\\/script') + '\n</script>\n<script>\n' + ['core.js', 'sound.js', 'client.js'].map(f => rd('src/' + f)).join('\n;\n') + '\n</script>';
-  const catPngPath = path.join(ROOT, 'cat', CAT_PNG);
-  const dhtml = page({ mode: 'demo', R: RD, css: demoCss, scripts: demoJs, page: { type: 'home' }, extraData: { units: demoUnits, catBin: b64(path.join(ROOT, 'cat', 'cat.bin')), catPng: fs.existsSync(catPngPath) ? 'data:image/png;base64,' + b64(catPngPath) : null } });
+  const demoJs = '<script>\n' + ['core.js', 'client.js'].map(f => rd('src/' + f)).join('\n;\n') + '\n</script>';
+  const dhtml = page({ mode: 'demo', R: RD, css: demoCss, scripts: demoJs, page: { type: 'home' }, extraData: { units: demoUnits } });
   fs.writeFileSync(path.join(DIST, 'BLACK STORE demo.html'), dhtml);
   let tot = 0; (function walk(d) { fs.readdirSync(d, { withFileTypes: true }).forEach(e => { const p = path.join(d, e.name); e.isDirectory() ? walk(p) : tot += fs.statSync(p).size; }); })(SITE);
   console.log('pages:', urls.length, 'site KB:', Math.round(tot / 1024), 'demo KB:', Math.round(dhtml.length / 1024));
