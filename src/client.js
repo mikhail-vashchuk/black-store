@@ -68,16 +68,22 @@
   var heroSnow = (function () {
     var cv = null, x = null, fl = [], raf = 0, on = false, W = 0, H = 0, last = 0, io3 = null;
     function size() { if (!cv) return; var r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    /* частина сніжинок — намальовані кристалики з шістьма променями */
+    function crystal(f) {
+      var r = f.c; f.rot += .004; x.save(); x.translate(f.x, f.y); x.rotate(f.rot); x.beginPath();
+      for (var k = 0; k < 6; k++) { x.rotate(1.0472); x.moveTo(0, 0); x.lineTo(0, -r); x.moveTo(0, -r * .55); x.lineTo(-r * .24, -r * .8); x.moveTo(0, -r * .55); x.lineTo(r * .24, -r * .8); }
+      x.stroke(); x.restore();
+    }
     function fr(now) {
       if (!on) return; raf = requestAnimationFrame(fr); var dt = last ? Math.min(.05, (now - last) / 1000) : .016; last = now;
-      x.clearRect(0, 0, W, H); x.fillStyle = document.documentElement.dataset.theme === 'light' ? '#c9c4bb' : '#fff';
-      for (var i = 0; i < fl.length; i++) { var f = fl[i]; f.y += f.v * dt; f.s += dt * .7; f.x += Math.sin(f.s) * dt * 7; if (f.y > H + 4) { f.y = -4; f.x = Math.random() * W; } x.globalAlpha = f.a; x.beginPath(); x.arc(f.x, f.y, f.r, 0, 6.283); x.fill(); }
+      x.clearRect(0, 0, W, H); x.fillStyle = x.strokeStyle = document.documentElement.dataset.theme === 'light' ? '#bdb6ab' : '#fff'; x.lineWidth = .8; x.lineCap = 'round';
+      for (var i = 0; i < fl.length; i++) { var f = fl[i]; f.y += f.v * dt; f.s += dt * .7; f.x += Math.sin(f.s) * dt * 7; if (f.y > H + 4) { f.y = -4; f.x = Math.random() * W; } x.globalAlpha = f.a; if (f.c) crystal(f); else { x.beginPath(); x.arc(f.x, f.y, f.r, 0, 6.283); x.fill(); } }
     }
     return function () {
       if (!document.documentElement.classList.contains('winter') || reduce) return;
       var c = $('#app .hero-snow'); if (!c || c === cv) return;
       cv = c; x = cv.getContext('2d'); size(); fl = [];
-      for (var i = 0; i < Math.round(Math.min(70, W * H / 9000)); i++) fl.push({ x: Math.random() * W, y: Math.random() * H, r: .5 + Math.pow(Math.random(), 2) * 1.8, v: 8 + Math.random() * 16, s: Math.random() * 6, a: .18 + Math.random() * .4 });
+      for (var i = 0; i < Math.round(Math.min(70, W * H / 9000)); i++) fl.push({ x: Math.random() * W, y: Math.random() * H, r: .5 + Math.pow(Math.random(), 2) * 1.8, v: 8 + Math.random() * 16, s: Math.random() * 6, a: .18 + Math.random() * .4, c: i % 6 === 0 ? 3.2 + Math.random() * 2.6 : 0, rot: Math.random() * 6 });
       if (io3) io3.disconnect();
       io3 = new IntersectionObserver(function (es) { var v = es[0].isIntersecting; if (v && !on) { on = true; last = 0; raf = requestAnimationFrame(fr); } else if (!v) { on = false; cancelAnimationFrame(raf); } });
       io3.observe(cv); addEventListener('resize', size);
@@ -150,7 +156,9 @@
       });
       ex.addEventListener('pointerleave', function () { stage.style.removeProperty('--ry'); stage.style.removeProperty('--rx'); ex.classList.remove('hot'); });
     } else {
-      ex.addEventListener('touchstart', function () { ex.classList.add('press'); }, { passive: true });
+      /* натиск видно лише при дотику без гортання: щойно палець поїхав — це прокрутка, картка відпускається */
+      ex.addEventListener('touchstart', function (e) { var t = e.touches[0]; ex._y = t.clientY; ex._x = t.clientX; ex.classList.add('press'); }, { passive: true });
+      ex.addEventListener('touchmove', function (e) { var t = e.touches[0]; if (Math.abs(t.clientY - ex._y) > 6 || Math.abs(t.clientX - ex._x) > 6) ex.classList.remove('press'); }, { passive: true });
       ex.addEventListener('touchend', function () { ex.classList.remove('press'); }, { passive: true });
       ex.addEventListener('touchcancel', function () { ex.classList.remove('press'); }, { passive: true });
     }
@@ -264,6 +272,27 @@
   function toast(s) { var el = $('#toast'); el.textContent = s; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(function () { el.classList.remove('on'); }, 2200); }
 
   /* ---------- Події ---------- */
+  /* живий метал: на компʼютері світло на знаку повертається за курсором */
+  (function () {
+    var raf = 0, px = 0, py = 0;
+    function apply() {
+      raf = 0; var m = $('#brand .mono'); if (!m) return;
+      var r = m.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
+      var a = Math.atan2(py - (r.top + r.height / 2), px - (r.left + r.width / 2)), dx = Math.cos(a) * .5, dy = Math.sin(a) * .5;
+      ['mhv', 'mhc'].forEach(function (id) { var g = document.getElementById(id); if (!g) return; g.setAttribute('x1', (.5 + dx).toFixed(3)); g.setAttribute('y1', (.5 + dy).toFixed(3)); g.setAttribute('x2', (.5 - dx).toFixed(3)); g.setAttribute('y2', (.5 - dy).toFixed(3)); });
+    }
+    window.addEventListener('pointermove', function (e) { if (e.pointerType !== 'mouse' || reduce) return; px = e.clientX; py = e.clientY; if (!raf) raf = requestAnimationFrame(apply); }, { passive: true });
+  })();
+  /* прикраси: торкнутись (або навести мишкою) — гойднуться від руки */
+  function kick(o, k) { o.style.setProperty('--k', k + 'deg'); o.classList.remove('kick'); void o.offsetWidth; o.classList.add('kick'); }
+  document.addEventListener('pointerdown', function (e) {
+    var o = e.target.closest && e.target.closest('.orn'); if (!o || reduce) return;
+    var r = o.getBoundingClientRect(); kick(o, (e.clientX < r.left + r.width / 2 ? -1 : 1) * (14 + Math.random() * 6));
+  });
+  document.addEventListener('pointerover', function (e) {
+    if (e.pointerType !== 'mouse' || reduce) return; var o = e.target.closest && e.target.closest('.orn');
+    if (o && !o.contains(e.relatedTarget)) kick(o, (e.movementX < 0 ? -1 : 1) * 7);
+  });
   document.addEventListener('click', function (e) {
     var br = e.target.closest('#brand'); if (br && !reduce) { br.classList.remove('glint'); void br.offsetWidth; br.classList.add('glint'); clearTimeout(glintT); glintT = setTimeout(function () { br.classList.remove('glint'); }, 1200); }
     var el = e.target.closest('a,button,summary'); if (!el) return;

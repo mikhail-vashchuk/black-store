@@ -1,0 +1,30 @@
+/* BLACK STORE · New Year ornaments — colours only; geometry is in ornaments.json.
+   Dark theme is the default; html[data-theme="light"] turns silver into graphite and glass into porcelain.
+   strokes: o-cu copper · o-sv silver · o-hl warm highlight · o-gr fir green
+   fills:   o-glass dark glass body
+   stops:   o-s1..3 copper · o-v1..3 silver · o-h highlight · o-k shade
+   hooks:   o-rim silhouette line · o-en engraving (both softened on light) */
+.o-cu{stroke:#C98A62}
+.o-sv{stroke:#CFCFCF}
+.o-hl{stroke:#FFF3DC}
+.o-gr{stroke:#4E6B57}
+.o-glass{fill:#0C0B0A}
+.o-s1{stop-color:#F4D0B5}.o-s2{stop-color:#C98A62}.o-s3{stop-color:#9A5F3F}
+.o-v1{stop-color:#FBFBFB}.o-v2{stop-color:#CFCFCF}.o-v3{stop-color:#8A8A8A}
+.o-h{stop-color:#FFF3DC}.o-k{stop-color:#000}
+html[data-theme="light"] .o-cu{stroke:#A8673F}
+html[data-theme="light"] .o-sv{stroke:#5C5C5C}
+html[data-theme="light"] .o-hl{stroke:#FFF}
+html[data-theme="light"] .o-glass{fill:#FAF9F6}
+html[data-theme="light"] .o-s1{stop-color:#C98A62}
+html[data-theme="light"] .o-s2{stop-color:#A8673F}
+html[data-theme="light"] .o-s3{stop-color:#7A4528}
+html[data-theme="light"] .o-v1{stop-color:#8A8A8A}
+html[data-theme="light"] .o-v2{stop-color:#5C5C5C}
+html[data-theme="light"] .o-v3{stop-color:#2C2C2C}
+html[data-theme="light"] .o-h{stop-color:#FFF}
+html[data-theme="light"] .o-k{stop-color:#5E554C}
+html[data-theme="light"] .o-rim{opacity:.6}
+html[data-theme="light"] .o-en{opacity:.85}
+/* optional: keep hairlines px-true when an ornament is drawn wider than ~64px (desktop) — add class o-px to its <svg> */
+.o-px *{vector-effect:non-scaling-stroke}
