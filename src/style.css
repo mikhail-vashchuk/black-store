@@ -147,7 +147,11 @@ html[data-theme="light"] .i-moon{display:block}
 .issue svg{width:26px;height:26px}
 .issue:active{transform:scale(.98)}
 .issue[aria-pressed="true"]{border-color:var(--text);box-shadow:inset 0 0 0 1px var(--text)}
-.issue:disabled{cursor:default}
+.issue:disabled,.issue[aria-disabled=true]{cursor:default}
+#repair .r-step.nudge [data-gen]{animation:nudgeG .9s cubic-bezier(.3,.7,.3,1) both}
+#repair .r-step.nudge [data-gen]:nth-child(2n){animation-delay:.05s}
+@keyframes nudgeG{0%,100%{box-shadow:0 0 0 0 transparent}35%{box-shadow:0 0 0 2px var(--cu);transform:translateY(-2px)}}
+@media (prefers-reduced-motion:reduce){#repair .r-step.nudge [data-gen]{animation:none;box-shadow:0 0 0 2px var(--cu)}}
 .r-hint{color:var(--muted);margin:0}
 .r-price{display:grid;gap:2px;margin-bottom:12px}
 .r-label{font-size:13px;color:var(--muted);font-weight:560}
@@ -757,3 +761,4 @@ html[data-theme="light"] .o-rim{opacity:.6}
 html[data-theme="light"] .o-en{opacity:.85}
 /* optional: keep hairlines px-true when an ornament is drawn wider than ~64px (desktop) — add class o-px to its <svg> */
 .o-px *{vector-effect:non-scaling-stroke}
+.issue[aria-disabled=true]:active{transform:none}

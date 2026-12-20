@@ -160,6 +160,7 @@ var BS = (function () {
     /* ---------- Знак BLACK STORE: монограма BS у розімкненому кільці (за логотипом Армена з Telegram).
        Літери — контури шрифту Italiana (SIL OFL), див. brand/build_mono.py ---------- */
     var MONO = { B: 'M262 251.4Q339.9 246 399.6 246Q565.5 246 565.5 356.8Q565.5 398.4 541.3 428.3Q517.1 458.2 464.1 468.9Q515.1 475 544.7 499.8Q574.2 524.6 574.2 586.4Q574.2 716 408.4 716H262ZM317.7 709.3H408.4Q468.1 709.3 493.3 678.1Q518.5 646.8 518.5 582.4Q518.5 517.9 493 496.4Q467.5 475 417.1 473.6H317.7ZM399.6 252.7Q360.7 252.7 317.7 257.4V466.9H417.1Q511.8 462.9 511.8 358.1Q511.8 307.1 483.6 279.9Q455.4 252.7 399.6 252.7Z', S: 'M679.9 499Q620 475.9 567 475.9Q514 475.9 484.4 498.3Q454.8 520.7 454.8 560.2Q454.8 608.2 504.8 634.5Q527.2 645.7 553.9 655.3Q580.5 664.8 607.5 676.6Q634.5 688.5 656.8 703.6Q679.2 718.8 693 745.4Q706.9 772.1 706.9 813.2Q706.9 854.3 683.8 883.3Q660.8 912.3 628.2 922.5Q595.6 932.7 552.2 932.7Q471.3 932.7 414 892.5L417.3 887.2Q439 904.4 473.6 915.2Q508.1 926.1 544.3 926.1Q597.6 926.1 635.5 901.4Q673.3 876.7 673.3 828.7Q673.3 776 623.3 746.4Q600.9 733.2 574.3 722.1Q547.6 710.9 520.6 698.7Q493.6 686.5 471.3 671.4Q421.2 638.5 421.2 577.9Q421.2 529.9 453.5 499.9Q485.7 470 550.6 470Q615.4 470 682.5 492.4Z', ring: 'M293.4 888.5A440 440 0 1 1 758.6 856.0' };
+    var WEAVE = '<rect x="440" y="420" width="220" height="140" fill="#fff"/>';
     function mono(id, small) {
       var u = 'm' + id;
       return '<svg class="mono' + (small ? ' sm' : '') + '" viewBox="0 0 1000 1000" aria-hidden="true" focusable="false"><defs>' +
@@ -168,13 +169,15 @@ var BS = (function () {
         '<linearGradient id="' + u + 'r" x1="0" y1=".2" x2="1" y2=".6"><stop class="r1" offset="0"/><stop class="r2" offset=".5"/><stop class="r3" offset="1"/></linearGradient>' +
         '<linearGradient id="' + u + 'f" x1="0" y1="0" x2="0" y2="1"><stop offset=".6" stop-color="#fff"/><stop offset=".94" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
         '<mask id="' + u + 'm" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="1000"><rect width="1000" height="1000" fill="url(#' + u + 'f)"/></mask>' +
-        '<mask id="' + u + 'k" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="1000"><rect width="1000" height="1000" fill="#fff"/><path d="' + MONO.S + '" stroke="#000" stroke-width="26" stroke-linejoin="round"/></mask>' +
+        '<mask id="' + u + 'k" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="1000"><rect width="1000" height="1000" fill="#fff"/><path d="' + MONO.S + '" stroke="#000" stroke-width="26" stroke-linejoin="round"/>' + WEAVE + '</mask>' +
+        /* переплетіння, як у логотипі Армена: верх S іде ПІД нижню петлю B, хребет S — поверх */
+        '<clipPath id="' + u + 'z">' + WEAVE + '</clipPath><mask id="' + u + 'q" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="1000"><rect width="1000" height="1000" fill="#fff"/><g clip-path="url(#' + u + 'z)"><path d="' + MONO.B + '" stroke="#000" stroke-width="26" stroke-linejoin="round"/></g></mask>' +
         (small ? '' : '<filter id="' + u + 'b" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="7"/></filter><clipPath id="' + u + 'l"><path d="' + MONO.B + '"/><path d="' + MONO.S + '"/></clipPath><linearGradient id="' + u + 'g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>') +
         '</defs><path class="m-ring" d="' + MONO.ring + '" pathLength="1" fill="none" stroke="url(#' + u + 'r)" stroke-width="' + (small ? 34 : 4.5) + '" stroke-linecap="round" mask="url(#' + u + 'm)"/>' +
         (small ? '' : '<g class="m-spark" mask="url(#' + u + 'm)" fill="none" stroke-linecap="round"><path class="sp-glow" d="' + MONO.ring + '" pathLength="1" stroke-width="16" filter="url(#' + u + 'b)"/><path class="sp-core" d="' + MONO.ring + '" pathLength="1" stroke-width="5"/></g>') +
         '<path class="m-b" d="' + MONO.B + '" fill="url(#' + u + 'v)" mask="url(#' + u + 'k)"/>' +
-        (small ? '' : '<path class="m-sl" d="' + MONO.S + '" pathLength="1" fill="none" stroke="url(#' + u + 'c)" stroke-width="3"/>') +
-        '<path class="m-s" d="' + MONO.S + '" fill="url(#' + u + 'c)"/>' +
+        (small ? '' : '<path class="m-sl" d="' + MONO.S + '" pathLength="1" fill="none" stroke="url(#' + u + 'c)" stroke-width="3" mask="url(#' + u + 'q)"/>') +
+        '<path class="m-s" d="' + MONO.S + '" fill="url(#' + u + 'c)" mask="url(#' + u + 'q)"/>' +
         (small ? '' : '<g clip-path="url(#' + u + 'l)"><g transform="skewX(-18)"><rect class="m-band" x="-300" y="-100" width="260" height="1200" fill="url(#' + u + 'g)"/></g></g>') +
         '</svg>';
     }
@@ -394,7 +397,7 @@ var BS = (function () {
         gens().map(function (g) { return '<button type="button" class="gen" data-gen="' + g + '" aria-pressed="' + (g === gen) + '">' + g + '</button>'; }).join('') + '</div>' +
         (models.length ? '<div class="models">' + models.map(function (m) { return '<button type="button" class="mdl" data-model="' + esc(m) + '" aria-pressed="' + (m === st.model) + '">' + lens(m) + '<span>' + esc(m) + '</span></button>'; }).join('') + '</div>' : '') + '</div>' +
         '<div class="r-step r-s2' + (st.model ? '' : ' off') + '"><h3><span class="r-n">2</span>' + T('step_issue') + '</h3><div class="issues">' +
-        SVC.map(function (s) { return '<button type="button" class="issue" data-issue="' + s + '" aria-pressed="' + (s === st.issue) + '"' + (st.model ? '' : ' disabled') + '>' + ISSUE_ICON[s] + '<span>' + T('issue_' + s) + '</span></button>'; }).join('') + '</div></div>' +
+        SVC.map(function (s) { return '<button type="button" class="issue" data-issue="' + s + '" aria-pressed="' + (s === st.issue) + '"' + (st.model ? '' : ' aria-disabled="true"') + '>' + ISSUE_ICON[s] + '<span>' + T('issue_' + s) + '</span></button>'; }).join('') + '</div></div>' +
         '<div class="r-step r-res" aria-live="polite"><h3><span class="r-n">3</span>' + T('step_price') + (st.model ? ': iPhone ' + esc(st.model) : '') + (st.model && st.issue ? ', ' + esc(t('repair_' + st.issue).toLowerCase()) : '') + '</h3>' + res + '<small class="src">' + T('repair_source') + '</small></div>' +
         '</div></div></section>';
     }

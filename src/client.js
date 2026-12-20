@@ -317,7 +317,8 @@
     if (d.share) {
       var link = d.url || location.href;
       if (navigator.share) { navigator.share({ title: document.title, url: link }).catch(function () { }); return; }
-      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(link).then(function () { toast(R.t('toast_copied')); }); else prompt('URL', link);
+      var ask = function () { prompt('URL', link); };
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(link).then(function () { toast(R.t('toast_copied')); }, ask); else ask();
       return;
     }
     if (d.photo) {
@@ -330,6 +331,10 @@
     }
     if (d.gen) { S.repair = { gen: d.gen, issue: S.repair.issue }; var ms = D.repair.models.filter(function (m) { return R.genOf(m) === d.gen; }); if (ms.length === 1) S.repair.model = ms[0]; return renderRepair(!!S.repair.model); }
     if (d.model) { S.repair.model = d.model; S.repair.variant = null; return renderRepair(true); }
+    if (d.issue && el.getAttribute('aria-disabled') === 'true') { /* поломку натиснули раніше за модель — підказуємо крок 1, а не мовчимо */
+      var st1 = $('#repair .r-step'); if (st1) { st1.classList.remove('nudge'); void st1.offsetWidth; st1.classList.add('nudge'); var rr = st1.getBoundingClientRect(); if (rr.top < $('.top').offsetHeight) window.scrollTo({ top: rr.top + window.scrollY - $('.top').offsetHeight - 12, behavior: reduce ? 'auto' : 'smooth' }); }
+      return;
+    }
     if (d.issue && el.classList.contains('issue')) { S.repair.issue = d.issue; S.repair.variant = null; return renderRepair(true); }
     if (d['var']) { S.repair.variant = d['var']; return renderRepair(false); }
     var h = el.getAttribute && el.getAttribute('href');

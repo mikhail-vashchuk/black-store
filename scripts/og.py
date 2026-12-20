@@ -22,8 +22,8 @@ MARK = '''<svg class="mk" viewBox="0 0 1000 1000"><defs>
 <linearGradient id="r" x1="0" y1=".2" x2="1" y2=".6"><stop offset="0" stop-color="#EFEFEF"/><stop offset=".5" stop-color="#C9BDB4"/><stop offset="1" stop-color="#CB8C64"/></linearGradient>
 <linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset=".6" stop-color="#fff"/><stop offset=".94" stop-color="#fff" stop-opacity="0"/></linearGradient>
 <mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="1000"><rect width="1000" height="1000" fill="url(#f)"/></mask>
-<mask id="k" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="1000"><rect width="1000" height="1000" fill="#fff"/><path d="%s" stroke="#000" stroke-width="26"/></mask></defs>
-<path d="%s" fill="none" stroke="url(#r)" stroke-width="16" stroke-linecap="round" mask="url(#m)"/><path d="%s" fill="url(#v)" mask="url(#k)"/><path d="%s" fill="url(#c)"/></svg>''' % (MONO['S'], MONO['ring'], MONO['B'], MONO['S'])
+<mask id="k" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="1000"><rect width="1000" height="1000" fill="#fff"/><path d="%s" stroke="#000" stroke-width="26"/><rect x="440" y="420" width="220" height="140" fill="#fff"/></mask><clipPath id="z"><rect x="440" y="420" width="220" height="140" fill="#fff"/></clipPath><mask id="q" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="1000"><rect width="1000" height="1000" fill="#fff"/><g clip-path="url(#z)"><path d="%s" stroke="#000" stroke-width="26"/></g></mask></defs>
+<path d="%s" fill="none" stroke="url(#r)" stroke-width="16" stroke-linecap="round" mask="url(#m)"/><path d="%s" fill="url(#v)" mask="url(#k)"/><path d="%s" fill="url(#c)" mask="url(#q)"/></svg>''' % (MONO['S'], MONO['B'], MONO['ring'], MONO['B'], MONO['S'])
 
 def money(n): return '{:,}'.format(n).replace(',', '&nbsp;') + '&nbsp;грн'
 def uah(usd): return round(usd * rate / 10) * 10

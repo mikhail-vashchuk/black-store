@@ -28,7 +28,7 @@ let newUnits = 0;
 /* ---------- курс НБУ ---------- */
 async function rate() {
   try {
-    const r = await fetch('https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?valcode=USD&json', { headers: UA });
+    const r = await fetch('https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?valcode=USD&date=' + kyivDay(new Date()).replace(/-/g, '') + '&json', { headers: UA }); // курс, що діє СЬОГОДНІ (без дати НБУ у вихідні віддає курс на понеділок)
     const j = await r.json();
     const v = j && j[0] && +j[0].rate, dt = j && j[0] && j[0].exchangedate; // "18.12.2026"
     if (!(v > 20 && v < 100) || !/^\d\d\.\d\d\.\d{4}$/.test(dt)) throw new Error('bad rate ' + JSON.stringify(j).slice(0, 80));
