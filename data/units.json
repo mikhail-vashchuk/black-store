@@ -1,14 +1,14 @@
 {
  "_source": "Telegram-канал @black_store_mk (https://t.me/s/black_store_mk), пости від 30.11 до 16.12.2026. Ціни в $ як у постах. Знімок станом на 17.12.2026.",
- "today": "2026-12-25",
+ "today": "2026-12-26",
  "fresh_days": 14,
  "rate": {
   "usd_uah": 44.9557,
-  "label_uk": "курс НБУ на 25.12.2026",
-  "label_ru": "курс НБУ на 25.12.2026",
-  "label_en": "NBU rate of 25 Dec 2026",
+  "label_uk": "курс НБУ на 26.12.2026",
+  "label_ru": "курс НБУ на 26.12.2026",
+  "label_en": "NBU rate of 26 Dec 2026",
   "round_to": 10,
-  "date": "25.12.2026"
+  "date": "26.12.2026"
  },
  "units": [
   {
@@ -308,7 +308,7 @@
   "Фото: у кожного посту є відео; беремо кадр-обкладинку (video_thumb) з t.me/s/black_store_mk, див. BRIEF.md розділ 10.3."
  ],
  "warranty_days": null,
- "synced_at": "2026-12-24T23:46:01.615Z",
+ "synced_at": "2026-12-25T23:40:46.976Z",
  "skipped": [
   246,
   247,
