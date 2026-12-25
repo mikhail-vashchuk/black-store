@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://mikhail-vashchuk.github.io/black-store/sitemap.xml
